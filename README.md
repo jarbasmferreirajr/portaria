@@ -45,9 +45,9 @@ este núcleo.
 | Migrações | Flyway + `flyway-database-postgresql` | BOM |
 | Banco (dev) | H2 em arquivo | **2.3.232** |
 | Banco (teste) | H2 em memória | **2.3.232** |
-| Banco (demonstração e produção) | PostgreSQL | **18** *(driver pela BOM)* |
+| Banco (demonstração e produção) | PostgreSQL | **19** *(driver pela BOM)* |
 | Build | Maven, via wrapper (`mvnw`) | **3.9.9** |
-| Banco em contêiner *(alternativa ao cluster)* | Docker, imagem `postgres` | **18** |
+| Banco em contêiner *(alternativa ao cluster)* | Docker, imagem `postgres` | **19** |
 
 O Docker é a única linha que não é dependência da aplicação: ele aparece como
 forma alternativa de prover o PostgreSQL durante o desenvolvimento, no lugar de
@@ -152,7 +152,7 @@ rede. O perfil precisa ser pedido assim porque o padrão é `postgres`.
 **O completo**, no banco de verdade, para quem tem Docker:
 
 ```powershell
-docker run -d --name portaria-db -p 5432:5432 -e POSTGRES_DB=portaria -e POSTGRES_USER=portaria -e POSTGRES_PASSWORD=portaria postgres:18
+docker run -d --name portaria-db -p 5432:5432 -e POSTGRES_DB=portaria -e POSTGRES_USER=portaria -e POSTGRES_PASSWORD=portaria postgres:19
 ```
 
 ```powershell
@@ -189,16 +189,26 @@ PostgreSQL local", adiante. Depois disso, só os passos abaixo. Pelo contêiner
 não existe primeira vez: o `docker run` do passo 1 cria banco, usuário e senha
 a partir das variáveis que recebe, e o cluster nem precisa estar instalado.
 
-**1. Subir o banco** — pelo cluster próprio:
+**1. Subir o banco** — pelo cluster próprio, numa janela dedicada que fica
+segurando o servidor:
 
 ```powershell
-& "C:\Program Files\PostgreSQL\18\bin\pg_ctl.exe" -D "$env:USERPROFILE\pgdata-portaria" -o "-p 5432" -l "$env:USERPROFILE\pgdata-portaria\servidor.log" start
+cd "C:\Program Files\PostgreSQL\19\bin"
+.\postgres.exe -D "$env:USERPROFILE\pgdata-portaria"
 ```
+
+O caminho natural seria o `pg_ctl`, que sobe o servidor em segundo plano e devolve
+o prompt. Ele não é usado aqui porque o `pg_ctl` da build 19.0 para Windows não
+aceita argumento nenhum, nem `--version`: responde `modo de operação ... é
+desconhecido` e sai. O `pg_ctl` do 18.7 responde normalmente na mesma máquina e no
+mesmo terminal, então é regressão da versão, não configuração da máquina. O
+`postgres.exe` faz o mesmo trabalho em primeiro plano, e de quebra deixa o log à
+vista.
 
 Ou, se preferir o contêiner — mesma porta, mesmas credenciais, banco limpo:
 
 ```powershell
-docker run -d --name portaria-db -p 5432:5432 -e POSTGRES_DB=portaria -e POSTGRES_USER=portaria -e POSTGRES_PASSWORD=portaria postgres:18
+docker run -d --name portaria-db -p 5432:5432 -e POSTGRES_DB=portaria -e POSTGRES_USER=portaria -e POSTGRES_PASSWORD=portaria postgres:19
 ```
 
 Um ou outro, nunca os dois: com o cluster no ar, o `docker run` falha com
@@ -207,13 +217,14 @@ Um ou outro, nunca os dois: com o cluster no ar, o `docker run` falha com
 **2. Conferir que ele aceita conexão**
 
 ```powershell
-& "C:\Program Files\PostgreSQL\18\bin\pg_isready.exe" -h localhost -p 5432
+& "C:\Program Files\PostgreSQL\19\bin\pg_isready.exe" -h localhost -p 5432
 ```
 
 Esperado: `localhost:5432 - aceitando conexões`. O passo parece dispensável e não
-é: o `pg_ctl` devolve o prompt antes de o servidor estar pronto, e subir a
-aplicação nesse intervalo dá um erro de conexão que parece problema de
-configuração sem ser.
+é: pelo contêiner, o `docker run` devolve o prompt antes de o servidor estar
+pronto, e subir a aplicação nesse intervalo dá um erro de conexão que parece
+problema de configuração sem ser. Pelo cluster próprio, a linha `sistema de banco
+de dados está pronto para aceitar conexões`, na janela do servidor, diz o mesmo.
 
 Se vier `nenhuma resposta`, o passo 1 não funcionou — não adianta seguir.
 
@@ -252,11 +263,7 @@ certo, e não no H2.
 
 **6. Encerrar a aplicação** — `Ctrl+C` no terminal onde ela está rodando.
 
-**7. Parar o cluster**
-
-```powershell
-& "C:\Program Files\PostgreSQL\18\bin\pg_ctl.exe" -D "$env:USERPROFILE\pgdata-portaria" stop
-```
+**7. Parar o cluster** — `Ctrl+C` na janela onde o `postgres.exe` está rodando.
 
 Com o contêiner, o equivalente é `docker stop portaria-db` — e `docker rm
 portaria-db` se quiser descartar os dados junto.
@@ -543,14 +550,14 @@ aí sim o problema costuma ser de configuração de escuta.
 #### Só na primeira vez
 
 ```powershell
-& "C:\Program Files\PostgreSQL\18\bin\initdb.exe" -D "$env:USERPROFILE\pgdata-portaria" -U postgres -W --encoding=UTF8
+& "C:\Program Files\PostgreSQL\19\bin\initdb.exe" -D "$env:USERPROFILE\pgdata-portaria" -U postgres -W --encoding=UTF8
 ```
 
 ```powershell
-& "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -p 5432 -U postgres -c "CREATE USER portaria WITH PASSWORD 'portaria';" -c "CREATE DATABASE portaria OWNER portaria;"
+& "C:\Program Files\PostgreSQL\19\bin\psql.exe" -h localhost -p 5432 -U postgres -c "CREATE USER portaria WITH PASSWORD 'portaria';" -c "CREATE DATABASE portaria OWNER portaria;"
 ```
 
-O `psql` acima precisa do cluster já iniciado — ou seja, o `pg_ctl ... start`
+O `psql` acima precisa do cluster já iniciado — ou seja, subir o servidor
 (passo 1 de "Como rodar") vem entre os dois comandos. O `CREATE USER` e o
 `CREATE DATABASE` existem porque as credenciais do
 `application-postgres.properties` são `portaria`/`portaria`, e não as do
@@ -570,7 +577,7 @@ No PowerShell, em **uma linha só** — a barra invertida de continuação é si
 de shell Unix e não funciona lá:
 
 ```powershell
-docker run -d --name portaria-db -p 5432:5432 -e POSTGRES_DB=portaria -e POSTGRES_USER=portaria -e POSTGRES_PASSWORD=portaria postgres:18
+docker run -d --name portaria-db -p 5432:5432 -e POSTGRES_DB=portaria -e POSTGRES_USER=portaria -e POSTGRES_PASSWORD=portaria postgres:19
 ```
 
 Em Linux ou macOS:
@@ -578,7 +585,7 @@ Em Linux ou macOS:
 ```sh
 docker run -d --name portaria-db -p 5432:5432 \
   -e POSTGRES_DB=portaria -e POSTGRES_USER=portaria \
-  -e POSTGRES_PASSWORD=portaria postgres:18
+  -e POSTGRES_PASSWORD=portaria postgres:19
 ```
 
 O `docker run` devolve o identificador do contêiner assim que ele inicia, o que
@@ -635,7 +642,7 @@ pergunta a versão, não encontra nenhum tipo de banco registrado que a atenda e
 recusa com:
 
 ```
-FlywayException: Unsupported Database: PostgreSQL 18.6
+FlywayException: Unsupported Database: PostgreSQL 19.0
 ```
 
 A mensagem sugere versão velha, e não é: subir o Flyway para a versão mais
@@ -651,6 +658,21 @@ recente dá exatamente o mesmo erro. O que falta é a dependência:
 
 O H2 nunca precisou disso porque o suporte a ele já vem embutido no núcleo —
 o que torna o problema invisível até o dia em que o segundo banco entra.
+
+### O aviso do Flyway no PostgreSQL 19
+
+Rodando no 19 aparece uma linha que não é erro e não pede ação:
+
+```
+WARN o.f.c.internal.database.base.Database : Using PostgreSQL 19.0 which is newer
+than the version Flyway has been verified with. The latest verified version of
+PostgreSQL is 18.
+```
+
+O Flyway mantém uma lista das versões contra as quais foi testado, e o 19 saiu
+depois da versão do Flyway que a BOM do Spring Boot 4.1.2 fixa. As sete migrações
+aplicam normalmente, porque são SQL padrão desde a primeira sprint. O aviso some
+sozinho quando a BOM passar a trazer um Flyway verificado contra o 19.
 
 ### Credenciais
 
@@ -730,13 +752,13 @@ e falha sem escrever nada no log do PostgreSQL nem no log de eventos do Windows
 **Não vamos consertar, e isso é escolha, não desistência.** Banco de
 desenvolvimento não precisa subir junto com o sistema operacional: fica ocupando
 memória e porta o dia inteiro para ser usado em uma fração dele. O projeto usa um
-cluster próprio, iniciado com `pg_ctl start` quando se vai trabalhar com
-PostgreSQL, e parado depois.
+cluster próprio, iniciado à mão quando se vai trabalhar com PostgreSQL, e
+encerrado depois.
 
 Vale saber o que isso implica, porque é fácil se enganar: DBeaver, a extensão do
 VS Code e o `psql` **não iniciam o banco**. Eles abrem uma conexão para um
 servidor que já precisa estar no ar — com nenhum rodando, o que se recebe é
-`conexão recusada`. O `pg_ctl start` vem antes, sempre.
+`conexão recusada`. Subir o servidor vem antes, sempre.
 
 ### Decidido: o Docker também sobe sob demanda
 

@@ -270,8 +270,8 @@ flowchart LR
     ds -->|perfil test| h2m[(H2 em memória<br/>nasce e morre<br/>com os testes)]
     ds -->|perfil postgres| pg[(PostgreSQL<br/>localhost porta 5432<br/>banco portaria)]
 
-    pg --- clu[Cluster próprio<br/>pg_ctl start<br/>dados sobrevivem às sessões]
-    pg --- doc[Contêiner Docker<br/>imagem postgres 18<br/>dados morrem no docker rm]
+    pg --- clu[Cluster próprio<br/>iniciado à mão<br/>dados sobrevivem às sessões]
+    pg --- doc[Contêiner Docker<br/>imagem postgres 19<br/>dados morrem no docker rm]
 ```
 
 **O perfil diz o que a aplicação procura; quem fornece aquilo é outra coisa.**
@@ -284,6 +284,11 @@ configuração subiram contra um `postgres:18` em contêiner criado minutos ante
 vazio. O Flyway construiu as sete migrações do zero, o `ddl-auto=validate`
 passou e o check-in funcionou — inclusive o caminho da leitura repetida. Nenhuma
 linha de SQL ou de Java foi escrita para aquele banco.
+
+Repetido em 04/12/2026 contra um `postgres:19`, depois de o projeto trocar de
+versão de banco: mesmo perfil, mesmo comando, as sete migrações construídas do
+zero e o `ddl-auto=validate` passando. A troca de versão não exigiu uma linha de
+SQL nova.
 
 Cluster e contêiner disputam a porta 5432, então vale um por vez. A escolha é
 sobre os dados: o cluster os mantém entre sessões, o contêiner os descarta no

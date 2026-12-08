@@ -35,7 +35,7 @@ este núcleo.
 | Camada | Tecnologia | Versão |
 |---|---|---|
 | Linguagem | Java (Temurin) | **25** |
-| Framework | Spring Boot | **4.1.2** |
+| Framework | Spring Boot | **4.2.0** |
 | Telas | Spring MVC + Thymeleaf (gera HTML5) | BOM |
 | Estilo | CSS próprio, sem framework | — |
 | Scripts | JavaScript padrão, sem framework nem build | — |
@@ -56,7 +56,7 @@ não há `Dockerfile` no projeto e o artefato continua sendo o jar do Spring Boo
 Containerizar a própria aplicação é assunto de PI-II.
 
 Os números em negrito são os que o `pom.xml` fixa. **BOM** quer dizer que a
-versão vem do `spring-boot-starter-parent` 4.1.2, que a resolve e a mantém
+versão vem do `spring-boot-starter-parent` 4.2.0, que a resolve e a mantém
 coerente com todo o resto; `mvn dependency:tree` mostra as resolvidas.
 
 Elas não estão escritas aqui de propósito. Número copiado à mão para dentro de
@@ -469,6 +469,11 @@ O projeto nasceu em Spring Boot 3.5 com Java 21. O suporte OSS do 3.5 encerrou e
 de segurança não se sustentava. A migração foi feita em 12/09/2026, para **Spring
 Boot 4.1.1, Spring Framework 7 e Hibernate 7**.
 
+Em 08/12/2026 o projeto passou para o **Spring Boot 4.2.0**, com Spring Framework
+7.1 e Hibernate 7.4.15. Dessa vez nada exigiu intervenção: os 34 testes passaram,
+a aplicação subiu no perfil `postgres` sem uma linha de código alterada e a
+subida caiu de dez para seis segundos e meio.
+
 **Java 25, e não 26.** O 25 é LTS; o 26 é *feature release*, com cerca de seis
 meses de vida, e seria substituído pelo 27 poucas semanas depois. O alvo foi
 escolhido pelo horizonte do projeto, não pelo número maior.
@@ -670,9 +675,12 @@ PostgreSQL is 18.
 ```
 
 O Flyway mantém uma lista das versões contra as quais foi testado, e o 19 saiu
-depois da versão do Flyway que a BOM do Spring Boot 4.1.2 fixa. As sete migrações
-aplicam normalmente, porque são SQL padrão desde a primeira sprint. O aviso some
-sozinho quando a BOM passar a trazer um Flyway verificado contra o 19.
+depois da versão que a BOM do Spring Boot fixa. As sete migrações aplicam
+normalmente, porque são SQL padrão desde a primeira sprint.
+
+A atualização para o Spring Boot 4.2.0, em 08/12/2026, trouxe o Flyway 12.11.0 e
+o aviso continuou: essa versão também verifica só até o PostgreSQL 18. O aviso
+some sozinho quando a BOM passar a trazer um Flyway que cubra o 19.
 
 ### Credenciais
 

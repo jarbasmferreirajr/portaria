@@ -22,7 +22,11 @@
     // A analise de nulos da extensao marca como aviso coisas que o Spring
     // resolve em tempo de execucao (injecao, proxies). Ruido sem ganho.
     "java.compile.nullAnalysis.mode": "disabled",
-    // Mexeu no pom.xml: a extensao pergunta antes de recarregar, em vez de
-    // recarregar sozinha no meio da digitacao.
-    "java.configuration.updateBuildConfiguration": "interactive"
+    // Mexeu no pom.xml: a extensao recarrega o classpath sozinha, sem
+    // perguntar. Ficou em "interactive" ate 08/12/2026, para nao recarregar no
+    // meio da digitacao, mas a pergunta a cada salvamento incomodava mais que
+    // o recarregamento -- que neste projeto, de um modulo so, leva segundos.
+    // Em projeto grande, com muitos modulos, "interactive" volta a fazer
+    // sentido.
+    "java.configuration.updateBuildConfiguration": "automatic"
 }

@@ -91,7 +91,12 @@ funcionamento:
 | Palavras da linguagem | `class`, `public`, `SELECT` | Java e SQL |
 
 Onde a consulta é escrita à mão com `@Query`, o nome do método é livre e está em
-português — por exemplo `buscarPorCodigoComEvento`.
+português — por exemplo `buscarPorCodigoComEvento`. Já as propriedades próprias
+da aplicação (`portaria.email.modo` e `portaria.email.remetente`) também ficam
+em português e são declaradas em
+`src/main/resources/META-INF/additional-spring-configuration-metadata.json` para
+terem descrição e autocompletar nos arquivos `.properties`, evitando falsos
+avisos de propriedade desconhecida na IDE.
 
 **check-in** foi mantido por ser o termo que o cliente real usa: organizador de
 evento fala "fazer o check-in", não "registrar a presença".
@@ -478,7 +483,7 @@ subida caiu de dez para seis segundos e meio.
 meses de vida, e seria substituído pelo 27 poucas semanas depois. O alvo foi
 escolhido pelo horizonte do projeto, não pelo número maior.
 
-Três mudanças exigiram intervenção, e nenhuma delas era evidente:
+Quatro mudanças exigiram intervenção, e nenhuma delas era evidente:
 
 **A integração Thymeleaf + Spring Security deixou de ser um módulo à parte.** O
 repositório `thymeleaf-extras-springsecurity` foi arquivado em abril de 2026 e o
@@ -497,6 +502,14 @@ silêncio.
 **`AntPathRequestMatcher` foi removido no Spring Security 7**, substituído por
 `PathPatternRequestMatcher`. O `ConfiguracaoSeguranca` já usa o novo, declarando
 um `Builder` uma vez e reaproveitando nos três pontos de rota.
+
+**O console do H2 ganhou módulo próprio (`spring-boot-h2console`).** Seguindo a
+mesma modularização das autoconfigurações no Boot 4, ter apenas `com.h2database:h2`
+no `pom.xml` não registra o `/h2-console` nem seus metadados: a chave
+`spring.h2.console.enabled` passa a ser apontada como desconhecida pela IDE e o
+console não sobe no perfil `dev` (o que não aparecia nos testes nem no perfil
+`postgres`). A inclusão de `org.springframework.boot:spring-boot-h2console` no
+`pom.xml` restaura a autoconfiguração.
 
 ---
 

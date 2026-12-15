@@ -80,6 +80,17 @@
         </dependency>
 
         <!--
+            A partir do Spring Boot 4 a autoconfiguracao do console do H2 foi
+            extraida para um modulo proprio. Sem ele, a propriedade
+            spring.h2.console.enabled nao e reconhecida e o /h2-console nao
+            sobe no perfil dev.
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-h2console</artifactId>
+        </dependency>
+
+        <!--
             PostgreSQL: o banco de producao. Entra como runtime porque o
             codigo nunca referencia o driver: quem o escolhe e a URL de
             conexao. O H2 continua no projeto: e o banco do perfil de

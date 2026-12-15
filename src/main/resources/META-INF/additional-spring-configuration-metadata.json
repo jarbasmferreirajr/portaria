@@ -1,0 +1,31 @@
+{
+  "properties": [
+    {
+      "name": "portaria.email.modo",
+      "type": "java.lang.String",
+      "description": "Modo de entrega de e-mails da aplicacao: \"log\" escreve no log sem exigir servidor SMTP; \"smtp\" envia via JavaMailSender.",
+      "defaultValue": "log"
+    },
+    {
+      "name": "portaria.email.remetente",
+      "type": "java.lang.String",
+      "description": "Endereco de e-mail do remetente usado quando portaria.email.modo=smtp.",
+      "defaultValue": "nao-responda@portaria.local"
+    }
+  ],
+  "hints": [
+    {
+      "name": "portaria.email.modo",
+      "values": [
+        {
+          "value": "log",
+          "description": "Escreve o conteudo do e-mail no log da aplicacao (padrao, sem rede)."
+        },
+        {
+          "value": "smtp",
+          "description": "Envia e-mails de verdade usando as configuracoes spring.mail.*."
+        }
+      ]
+    }
+  ]
+}

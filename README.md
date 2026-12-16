@@ -139,7 +139,7 @@ ponto.
 Os dois disputam a porta 5432, então vale um por vez. O critério prático é o que
 acontece com os dados: o **cluster** os mantém entre sessões, e é o que você quer
 quando está desenvolvendo ao longo de dias; o **contêiner** os descarta no
-`docker rm`, e é o que você quer quando precisa de um banco limpo.
+`docker rm -v`, e é o que você quer quando precisa de um banco limpo.
 
 ### Para quem acabou de clonar
 
@@ -270,7 +270,7 @@ certo, e não no H2.
 
 **7. Parar o cluster** — `Ctrl+C` na janela onde o `postgres.exe` está rodando.
 
-Com o contêiner, o equivalente é `docker stop portaria-db` — e `docker rm
+Com o contêiner, o equivalente é `docker stop portaria-db` — e `docker rm -v
 portaria-db` se quiser descartar os dados junto.
 
 Não é obrigatório, mas banco no ar à toa ocupa memória e segura a porta 5432 —
@@ -624,13 +624,16 @@ substitui apenas os passos 1 e 2. Para parar e remover:
 
 ```powershell
 docker stop portaria-db
-docker rm portaria-db
+docker rm -v portaria-db
 ```
 
-`docker rm` **apaga os dados**: o contêiner guarda o banco num volume anônimo que
-morre com ele. É o que se quer de um banco descartável de desenvolvimento, e é a
-diferença em relação ao cluster próprio, que sobrevive entre sessões. Para só
-pausar sem perder nada, use `docker stop` e depois `docker start portaria-db`.
+**O `-v` não é detalhe.** O `docker rm` sozinho descarta o contêiner, mas o banco
+vive num volume anônimo que sobrevive a ele e fica órfão, ocupando disco até
+alguém rodar `docker volume prune`. Foi assim que sete volumes se acumularam
+nesta máquina até dezembro de 2026. Com `-v`, contêiner e volume saem juntos, que
+é o que se quer de um banco descartável de desenvolvimento, e é a diferença em
+relação ao cluster próprio, que sobrevive entre sessões. Para só pausar sem
+perder nada, use `docker stop` e depois `docker start portaria-db`.
 
 **PostgreSQL como serviço do Windows** — com o serviço no ar, basta criar o
 usuário e o banco, no `psql`:

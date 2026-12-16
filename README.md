@@ -507,9 +507,17 @@ um `Builder` uma vez e reaproveitando nos três pontos de rota.
 mesma modularização das autoconfigurações no Boot 4, ter apenas `com.h2database:h2`
 no `pom.xml` não registra o `/h2-console` nem seus metadados: a chave
 `spring.h2.console.enabled` passa a ser apontada como desconhecida pela IDE e o
-console não sobe no perfil `dev` (o que não aparecia nos testes nem no perfil
-`postgres`). A inclusão de `org.springframework.boot:spring-boot-h2console` no
-`pom.xml` restaura a autoconfiguração.
+console não sobe no perfil `dev`. A inclusão de
+`org.springframework.boot:spring-boot-h2console` no `pom.xml` restaura a
+autoconfiguração.
+
+Esta foi descoberta tarde, em 15/12/2026, e por isso aparece depois do registro
+da atualização para o 4.2.0: nada no build acusava. Os testes rodam no perfil
+`test` e o perfil `postgres` não usa H2, então o console quebrado desde setembro
+só apareceu quando a IDE apontou a chave como desconhecida. O efeito colateral
+era pior que o console ausente: o `ConfiguracaoSeguranca` lê essa mesma chave
+para liberar `/h2-console/**`, ignorar CSRF e soltar o `X-Frame-Options` naquela
+rota, ou seja, a segurança ficava afrouxada para um caminho que respondia 404.
 
 ---
 

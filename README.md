@@ -56,7 +56,7 @@ não há `Dockerfile` no projeto e o artefato continua sendo o jar do Spring Boo
 Containerizar a própria aplicação é assunto de PI-II.
 
 Os números em negrito são os que o `pom.xml` fixa. **BOM** quer dizer que a
-versão vem do `spring-boot-starter-parent` 4.2.0, que a resolve e a mantém
+versão vem do `spring-boot-starter-parent` 4.2.1, que a resolve e a mantém
 coerente com todo o resto; `mvn dependency:tree` mostra as resolvidas.
 
 Elas não estão escritas aqui de propósito. Número copiado à mão para dentro de

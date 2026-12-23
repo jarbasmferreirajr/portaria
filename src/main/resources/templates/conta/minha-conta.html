@@ -14,10 +14,13 @@
     <div class="grade grade-2">
 
         <div class="cartao">
-            <h2>Dados do organizador</h2>
-            <p class="sub compacta">
+            <h2 th:text="${usuario.papel == 'ORGANIZADOR'} ? 'Dados do organizador' : 'Seus dados'">Seus dados</h2>
+            <p class="sub compacta" th:if="${usuario.papel == 'ORGANIZADOR'}">
                 Nome e e-mail são obrigatórios. O restante é contato para quem
                 tiver dúvida sobre o evento.
+            </p>
+            <p class="sub compacta" th:unless="${usuario.papel == 'ORGANIZADOR'}">
+                Nome e e-mail são obrigatórios.
             </p>
 
             <div class="aviso" th:if="${erroDados}" th:text="${erroDados}"></div>

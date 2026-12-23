@@ -38,7 +38,11 @@
                          th:errors="*{confirmacao}"></div>
                 </div>
                 <button type="submit" class="botao-largo">Definir nova senha</button>
-                <p class="dica">Este link vale uma única vez e expira em 30 minutos.</p>
+                <p class="dica" th:if="${expiraEm}">
+                    Este link vale uma única vez e expira em
+                    <span th:text="${#temporals.format(expiraEm, 'dd/MM/yyyy ''às'' HH:mm')}">data</span>.
+                </p>
+                <p class="dica" th:unless="${expiraEm}">Este link vale uma única vez.</p>
             </form>
         </div>
     </div>

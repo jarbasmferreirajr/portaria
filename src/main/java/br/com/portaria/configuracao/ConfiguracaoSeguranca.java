@@ -63,8 +63,9 @@ public class ConfiguracaoSeguranca {
                 }
 
                 // A lista de eventos atende os dois papéis, com conteúdos
-                // diferentes: o organizador vê os seus, o colaborador vê
-                // aqueles em que trabalha.
+                // diferentes: o organizador vê todos, porque evento não tem
+                // dono e todo organizador administra todos; o colaborador vê
+                // apenas aqueles em que trabalha.
                 rotas.requestMatchers(caminho.matcher("/eventos")).authenticated();
 
                 // O painel de portaria é o que o colaborador vem fazer aqui.

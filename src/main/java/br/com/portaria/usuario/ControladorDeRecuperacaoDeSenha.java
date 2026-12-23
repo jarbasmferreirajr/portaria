@@ -87,7 +87,10 @@ public class ControladorDeRecuperacaoDeSenha {
     @GetMapping("/redefinir-senha")
     public String abrirRedefinicao(@RequestParam("token") String token, Model modelo) {
         try {
-            recuperacao.exigirTokenValido(token);
+            TokenDeRecuperacao registro = recuperacao.exigirTokenValido(token);
+            // A mesma tela serve a recuperação, que vale 30 minutos, e o convite,
+            // que vale 7 dias: a validade vem do próprio token, não de texto fixo.
+            modelo.addAttribute("expiraEm", registro.getExpiraEm());
         } catch (ServicoDeRecuperacaoDeSenha.TokenInvalido invalido) {
             modelo.addAttribute("erroToken", invalido.getMessage());
             return "conta/redefinir-senha";

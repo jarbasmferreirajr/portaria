@@ -7,11 +7,11 @@ Integrador II, em 2027.1.
 
 **Documentação**
 
-- [Manual do Usuário](docs/manual-do-usuario.md) · [versão em PDF](docs/manual-do-usuario.pdf)
-  — como usar o sistema, tela a tela, para organizador, colaborador e participante.
-- [Arquitetura](docs/arquitetura.md) — diagramas do fluxo de check-in, do modelo de
+- [Manual do Usuário](docs/manual-do-usuario.md) · [versão em PDF](docs/manual-do-usuario.pdf):
+  como usar o sistema, tela a tela, para organizador, colaborador e participante.
+- [Arquitetura](docs/arquitetura.md): diagramas do fluxo de check-in, do modelo de
   dados, das dependências entre pacotes e dos perfis de execução.
-- Este README — instalação, decisões técnicas e o que ficou para o PI-II.
+- Este README: instalação, decisões técnicas e o que ficou para o PI-II.
 
 ---
 
@@ -58,7 +58,7 @@ este núcleo.
 
 O Docker é a única linha que não é dependência da aplicação: ele aparece como
 forma alternativa de prover o PostgreSQL durante o desenvolvimento, no lugar de
-instalar o banco na máquina. **A aplicação não é distribuída como contêiner** —
+instalar o banco na máquina. **A aplicação não é distribuída como contêiner**:
 não há `Dockerfile` no projeto e o artefato continua sendo o jar do Spring Boot.
 Containerizar a própria aplicação é assunto de PI-II.
 
@@ -73,7 +73,7 @@ a versão antiga, e ninguém percebe porque nada quebra. Onde existe uma fonte
 
 Não há framework de CSS nem de JavaScript, e não há etapa de build de
 *frontend*: são 14 templates Thymeleaf, uma folha de estilo e três scripts,
-escritos à mão. A identidade visual descrita adiante depende disso — ela não
+escritos à mão. A identidade visual descrita adiante depende disso, porque ela não
 sobreviveria por cima de um tema pronto.
 
 Nenhum recurso é buscado da internet em tempo de execução: as fontes (com as
@@ -98,12 +98,12 @@ funcionamento:
 | Palavras da linguagem | `class`, `public`, `SELECT` | Java e SQL |
 
 Onde a consulta é escrita à mão com `@Query`, o nome do método é livre e está em
-português — por exemplo `buscarPorCodigoComEvento`. Já as propriedades próprias
+português, por exemplo `buscarPorCodigoComEvento`. Já as propriedades próprias
 da aplicação (`portaria.email.modo` e `portaria.email.remetente`) também ficam
-em português e são declaradas em
-`src/main/resources/META-INF/additional-spring-configuration-metadata.json` para
-terem descrição e autocompletar nos arquivos `.properties`, evitando falsos
-avisos de propriedade desconhecida na IDE.
+em português e são lidas pelo record `PropriedadesDeEmail`, anotado com
+`@ConfigurationProperties`. Na compilação, o `spring-boot-configuration-processor`
+gera a partir dele a descrição e o autocompletar dos arquivos `.properties`, e a
+IDE deixa de acusar propriedade desconhecida.
 
 **check-in** foi mantido por ser o termo que o cliente real usa: organizador de
 evento fala "fazer o check-in", não "registrar a presença".
@@ -123,7 +123,7 @@ O `mvnw` é o *Maven Wrapper*. Na primeira execução ele baixa o Maven 3.9.9 (u
 vez, para fora do projeto) e passa a usá-lo sempre. A versão do Maven fica assim
 registrada no repositório, em `.mvn/wrapper/maven-wrapper.properties`, em vez de
 depender do que cada máquina tem instalado. Quem já tem Maven pode chamar `mvn`
-direto — funciona igual, só sem essa garantia. Nos exemplos abaixo, `mvnw.cmd` é
+direto, e funciona igual, só sem essa garantia. Nos exemplos abaixo, `mvnw.cmd` é
 a forma do Windows; em Linux e macOS, `./mvnw`.
 
 São três perfis, e cada um tem o seu modo de execução. Antes dos passos, vale
@@ -132,14 +132,14 @@ procura; quem fornece aquilo é outra coisa.**
 
 | Perfil | O que a aplicação procura | Quem fornece |
 |---|---|---|
-| `postgres` | PostgreSQL em `localhost:5432/portaria` | o cluster próprio **ou** um contêiner Docker — à escolha |
+| `postgres` | PostgreSQL em `localhost:5432/portaria` | o cluster próprio **ou** um contêiner Docker, à escolha |
 | `dev` | H2 em arquivo `./data/portaria` | a própria aplicação; não exige nada instalado |
 | `test` | H2 em memória | a própria aplicação, durante os testes |
 
 O perfil `postgres` **não tem como saber quem atendeu**. O
 `application-postgres.properties` pede um PostgreSQL naquele endereço, com banco,
 usuário e senha `portaria`, e pronto. Foi exatamente isso que o teste de 29/10
-mostrou: mesmo perfil, mesmo comando, mesma configuração — e do outro lado um
+mostrou: mesmo perfil, mesmo comando, mesma configuração, e do outro lado um
 contêiner no lugar do cluster. A aplicação não percebeu diferença, e é esse o
 ponto.
 
@@ -190,7 +190,7 @@ a linha `Java version` precisa dizer 25. O projeto compila com Java 25 e não
 roda em versões anteriores, então nesse caso a saída é instalar o JDK 25 e
 apontar o `JAVA_HOME` para ele.
 
-### Perfil `postgres` — o principal
+### Perfil `postgres`: o principal
 
 É o banco que a aplicação tem em produção, e é nele que o sistema deve ser visto
 funcionando. O cluster não sobe junto com o Windows (ver "Ambiente"), então a
@@ -201,7 +201,7 @@ PostgreSQL local", adiante. Depois disso, só os passos abaixo. Pelo contêiner
 não existe primeira vez: o `docker run` do passo 1 cria banco, usuário e senha
 a partir das variáveis que recebe, e o cluster nem precisa estar instalado.
 
-**1. Subir o banco** — pelo cluster próprio, numa janela dedicada que fica
+**1. Subir o banco**: pelo cluster próprio, numa janela dedicada que fica
 segurando o servidor:
 
 ```powershell
@@ -217,7 +217,7 @@ mesmo terminal, então é regressão da versão, não configuração da máquina
 `postgres.exe` faz o mesmo trabalho em primeiro plano, e de quebra deixa o log à
 vista.
 
-Ou, se preferir o contêiner — mesma porta, mesmas credenciais, banco limpo:
+Ou, se preferir o contêiner (mesma porta, mesmas credenciais, banco limpo):
 
 ```powershell
 docker run -d --name portaria-db -p 5432:5432 -e POSTGRES_DB=portaria -e POSTGRES_USER=portaria -e POSTGRES_PASSWORD=portaria postgres:19
@@ -238,7 +238,7 @@ pronto, e subir a aplicação nesse intervalo dá um erro de conexão que parece
 problema de configuração sem ser. Pelo cluster próprio, a linha `sistema de banco
 de dados está pronto para aceitar conexões`, na janela do servidor, diz o mesmo.
 
-Se vier `nenhuma resposta`, o passo 1 não funcionou — não adianta seguir.
+Se vier `nenhuma resposta`, o passo 1 não funcionou, e não adianta seguir.
 
 **3. Rodar os testes**
 
@@ -246,7 +246,7 @@ Se vier `nenhuma resposta`, o passo 1 não funcionou — não adianta seguir.
 .\mvnw.cmd clean test
 ```
 
-Esperado: `Tests run: 34, Failures: 0, Errors: 0`.
+Esperado: `Tests run: 66, Failures: 0, Errors: 0`.
 
 **4. Subir a aplicação**
 
@@ -256,7 +256,7 @@ Esperado: `Tests run: 34, Failures: 0, Errors: 0`.
 
 Sem parâmetro: `postgres` é o perfil padrão desde a Sprint 5, declarado em
 `application.properties`. Assim não há como demonstrar o sistema em H2 por
-engano — para isso seria preciso pedir o perfil `dev` explicitamente.
+engano: para isso seria preciso pedir o perfil `dev` explicitamente.
 
 Se precisar informar o perfil mesmo assim, as aspas em volta do `-D...` são
 obrigatórias no PowerShell:
@@ -266,25 +266,25 @@ obrigatórias no PowerShell:
 ```
 
 Sem elas o PowerShell parte o argumento no ponto, e o Maven recebe
-`.run.profiles=postgres` como se fosse uma fase do ciclo de vida — o erro é
+`.run.profiles=postgres` como se fosse uma fase do ciclo de vida, e o erro é
 `Unknown lifecycle phase`, que não diz nada sobre aspas.
 
-**5. Usar** — <http://localhost:8080>. No log, a linha
+**5. Usar**: <http://localhost:8080>. No log, a linha
 `The following 1 profile is active: "postgres"` confirma que você está no banco
 certo, e não no H2.
 
-**6. Encerrar a aplicação** — `Ctrl+C` no terminal onde ela está rodando.
+**6. Encerrar a aplicação**: `Ctrl+C` no terminal onde ela está rodando.
 
-**7. Parar o cluster** — `Ctrl+C` na janela onde o `postgres.exe` está rodando.
+**7. Parar o cluster**: `Ctrl+C` na janela onde o `postgres.exe` está rodando.
 
-Com o contêiner, o equivalente é `docker stop portaria-db` — e `docker rm -v
+Com o contêiner, o equivalente é `docker stop portaria-db`, e `docker rm -v
 portaria-db` se quiser descartar os dados junto.
 
-Não é obrigatório, mas banco no ar à toa ocupa memória e segura a porta 5432 —
+Não é obrigatório, mas banco no ar à toa ocupa memória e segura a porta 5432,
 e esquecer disso é o que faz a próxima tentativa de usar outra instalação de
 PostgreSQL falhar sem explicação.
 
-### Perfil `dev` — clone e rode
+### Perfil `dev`: clone e rode
 
 Não exige nada instalado além do JDK, e funciona sem rede. É o caminho de quem
 abre o projeto pela primeira vez, e a alternativa confiável quando o cluster não
@@ -299,15 +299,15 @@ Precisa ser pedido explicitamente: o padrão é `postgres`. O banco é um arquiv
 `/h2-console` (URL JDBC `jdbc:h2:file:./data/portaria`, usuário `sa`, senha em
 branco). Esse console **só existe neste perfil**.
 
-### Perfil `test` — só durante os testes
+### Perfil `test`: só durante os testes
 
 ```powershell
 .\mvnw.cmd clean test
 ```
 
 Roda contra um H2 **em memória**, que nasce e morre com o processo. Não tem
-endereço e não toca em nenhum dos outros bancos. Prova que o código está íntegro
-— quem prova que o esquema do PostgreSQL está correto é a subida no perfil
+endereço e não toca em nenhum dos outros bancos. Prova que o código está íntegro,
+mas quem prova que o esquema do PostgreSQL está correto é a subida no perfil
 `postgres`, onde o `ddl-auto=validate` derruba a aplicação se as entidades não
 baterem com as migrações.
 
@@ -323,7 +323,7 @@ mais inconveniente.
 | Senha | `portaria123` |
 
 O login é pelo **e-mail**, não por um apelido: para o Spring Security, o
-identificador da conta é o endereço — o mesmo que a recuperação de senha usa
+identificador da conta é o endereço, o mesmo que a recuperação de senha usa
 para achar a pessoa. Errar o identificador devolve a mesma mensagem que errar
 a senha ("credenciais inválidas"), de propósito, para não revelar quais
 e-mails têm conta.
@@ -342,9 +342,9 @@ e-mail sai impresso no console da aplicação, com o link dentro.
 
 1. Entrar em `/login`.
 2. Abrir o evento de exemplo e **copiar o link público**.
-3. Abrir o link em uma aba anônima e fazer uma inscrição — anote o código.
+3. Abrir o link em uma aba anônima e fazer uma inscrição, anotando o código.
 4. Voltar ao painel e clicar em **Abrir painel de portaria**.
-5. Digitar o código e confirmar — botão **Confirmar entrada** ou Enter → entrada
+5. Digitar o código e confirmar (botão **Confirmar entrada** ou Enter) → entrada
    liberada, contador sobe.
 6. **Digitar o mesmo código de novo** → "já registrado", e o contador *não* sobe.
    Este é o ponto técnico central da entrega.
@@ -360,8 +360,8 @@ e-mail sai impresso no console da aplicação, com o link dentro.
    próprios eventos, e quem decide é a cadeia de filtros, antes do controlador.
 4. Na **Equipe**, incluir um colaborador e mostrar o convite no console.
 
-No perfil `postgres`, o banco é inspecionado com qualquer cliente — a extensão de
-PostgreSQL do VS Code, o DBeaver ou o `psql` — em `localhost:5432`, banco
+No perfil `postgres`, o banco é inspecionado com qualquer cliente (a extensão de
+PostgreSQL do VS Code, o DBeaver ou o `psql`) em `localhost:5432`, banco
 `portaria`, usuário `portaria`. No perfil `dev`, pelo `/h2-console` embutido.
 
 ---
@@ -380,7 +380,7 @@ independentes que os justifique, e o custo operacional destruiria o prazo.
 
 **Renderização no servidor (Thymeleaf) com htmx, sem SPA.** Uma SPA exigiria
 projeto separado, CORS, autenticação por token, build próprio e estado
-duplicado — cada tela viraria duas tarefas. O htmx entrega a interatividade
+duplicado: cada tela viraria duas tarefas. O htmx entrega a interatividade
 necessária (o painel de portaria se atualiza sem recarregar) mantendo um único
 artefato de implantação.
 
@@ -400,7 +400,7 @@ que um código um pouco maior.
 
 **Leitor USB sai de graça.** Leitores de código de barras se comportam como
 teclado (HID): digitam o código e pressionam Enter. O campo de digitação manual
-*é* a integração com o hardware — sem driver, sem SDK, sem dependência. O botão
+*é* a integração com o hardware, sem driver, sem SDK, sem dependência. O botão
 "Confirmar entrada" existe ao lado dele para o celular, onde não há tecla Enter
 evidente; os dois caminhos levam à mesma submissão.
 
@@ -432,7 +432,7 @@ caminho da conta nova passa pelo BCrypt.
 
 **Migrações com Flyway, em SQL padrão.** O esquema é criado exclusivamente pelas
 migrações e o Hibernate roda em `validate`. O SQL evita tipos proprietários, de
-modo que a mesma migração roda nos dois — o que deixou de ser promessa em
+modo que a mesma migração roda nos dois, o que deixou de ser promessa em
 29/10/2026, quando o esquema foi construído do zero num PostgreSQL em contêiner
 sem uma linha de SQL ter sido reescrita.
 
@@ -445,22 +445,22 @@ arredondado, cinza neutro, um âmbar qualquer. Funcionava e não dizia nada. A
 identidade **"Cancela · noite fria"** existe para que cada decisão visual tenha
 um motivo de domínio, e não de gosto.
 
-**A marca é uma cancela erguida** — poste, braço inclinado, luz na ponta. Três
+**A marca é uma cancela erguida**: poste, braço inclinado, luz na ponta. Três
 formas, que é o que sobrevive a 20 px na aba do navegador. A escolha foge de
 caveira, guidão e chama: marcas assim prendem o sistema a um único tipo de
 evento, e ele também atende encontro cultural, feira e festa de clube. É
 desenhada em SVG dentro do HTML, sem biblioteca de ícones e sem requisição
-extra, e puxa as cores da folha de estilo — então acompanha o tema sozinha.
+extra, e puxa as cores da folha de estilo, então acompanha o tema sozinha.
 
 **Três decisões se repetem em toda tela**, e é a repetição que separa um
 projeto de um tema pronto:
 
-1. **Faixa de risco.** A diagonal âmbar e preta é barreira — cancela, fita de
+1. **Faixa de risco.** A diagonal âmbar e preta é barreira: cancela, fita de
    isolamento, portão. Aparece no topo da barra superior, no cartão de login e
    no indicador que importa. Em nenhum outro lugar: motivo que aparece em tudo
    deixa de ser motivo e vira papel de parede.
 2. **Cantos retos de 4 px.** Placa metálica, não cápsula. A única exceção são
-   os itens da barra superior, redondos de propósito — cápsula lê como
+   os itens da barra superior, redondos de propósito, porque cápsula lê como
    "estado/sessão", e nada mais na interface é estado.
 3. **Tipografia de sinalização.** Oswald em caixa alta com entreletra aberta em
    títulos, rótulos de campo, cabeçalhos de tabela e botões. Inter só no texto
@@ -502,7 +502,7 @@ fila andando.
   resultado sem o operador procurar.
 - **Aviso sonoro** com três sinais distintos (um sino para liberado, dois tons
   iguais para já registrado, um grave áspero para desconhecido), gerados pelo
-  próprio navegador — sem arquivo de áudio e sem internet. No portão o operador
+  próprio navegador, sem arquivo de áudio e sem internet. No portão o operador
   olha para a pessoa, não para a tela.
 - **Alvos grandes no celular.** O botão de confirmação cresce em telas estreitas,
   e a altura vem de espaçamento e não de medida fixa, para acompanhar quem
@@ -519,7 +519,7 @@ fila andando.
 ## Atualização para Spring Boot 4 e Java 25
 
 O projeto nasceu em Spring Boot 3.5 com Java 21. O suporte OSS do 3.5 encerrou em
-30/06/2026, e a entrega final vai até meados de 2027 — passar um ano sem correção
+30/06/2026, e a entrega final vai até meados de 2027, e passar um ano sem correção
 de segurança não se sustentava. A migração foi feita em 12/09/2026, para **Spring
 Boot 4.1.1, Spring Framework 7 e Hibernate 7**.
 
@@ -547,7 +547,7 @@ código absorvido pelo Thymeleaf 3.2. A dependência sai do `pom.xml` e o
 **No Boot 4, o starter é o contrato.** As autoconfigurações foram retiradas do jar
 monolítico `spring-boot-autoconfigure` e distribuídas em módulos por tecnologia.
 Com apenas `flyway-core` no classpath, a biblioteca existe mas a ligação com o
-Spring não: as migrações não rodam, sem log e sem erro — e o Hibernate falha
+Spring não: as migrações não rodam, sem log e sem erro, e o Hibernate falha
 depois, reclamando de uma tabela ausente. A troca por `spring-boot-starter-flyway`
 resolve. Módulo de autoconfiguração ausente falha igual a biblioteca ausente: em
 silêncio.
@@ -580,7 +580,7 @@ A troca é de **configuração, não de código**. Nenhuma migração foi
 reescrita: elas estão em SQL padrão desde a primeira sprint, e esta seção é a
 cobrança dessa aposta.
 
-O projeto tem três perfis. O banco é a diferença principal — o perfil `dev`
+O projeto tem três perfis. O banco é a diferença principal, e o perfil `dev`
 liga, além disso, o console do H2:
 
 | Perfil | Banco | Papel |
@@ -591,7 +591,7 @@ liga, além disso, o console do H2:
 
 **A partir da Sprint 5, `postgres` é o perfil de trabalho.** Desenvolvimento
 diário e demonstrações acontecem nele, porque é o banco que a aplicação terá em
-produção e porque algumas diferenças de comportamento só aparecem ali — o
+produção e porque algumas diferenças de comportamento só aparecem ali: o
 PostgreSQL aborta a transação inteira quando uma restrição estoura, enquanto o
 H2 é mais tolerante. É exatamente por isso que a gravação da presença vive em
 transação própria (ver "Decisões de arquitetura"); rodando em PostgreSQL, uma
@@ -599,14 +599,14 @@ regressão nesse ponto aparece no mesmo dia.
 
 O `dev` **não** foi aposentado, e isso é deliberado. Ele é o caminho de quem
 clona o projeto pela primeira vez, é o que permite demonstrar a portabilidade ao
-vivo — a mesma migração, o mesmo código, outro banco — e é a alternativa
+vivo (a mesma migração, o mesmo código, outro banco) e é a alternativa
 confiável se o cluster local não subir na hora de apresentar.
 
 Perfil não é ambiente. Os três são a mesma aplicação, na mesma máquina, com
 configurações diferentes: `dev` e `postgres` respondem no mesmo
 `http://localhost:8080` e por isso sobem um de cada vez. Um ambiente de produção
 de verdade seria a aplicação instalada num servidor, com `SPRING_PROFILES_ACTIVE`
-e as credenciais vindo do ambiente — assunto de PI-II.
+e as credenciais vindo do ambiente, assunto de PI-II.
 
 ```sh
 ./mvnw spring-boot:run                                 # postgres (padrão)
@@ -615,15 +615,15 @@ e as credenciais vindo do ambiente — assunto de PI-II.
 
 ### Subir o PostgreSQL local
 
-Esta seção cria o cluster e o banco — operação que acontece **uma vez** na vida
+Esta seção cria o cluster e o banco, operação que acontece **uma vez** na vida
 da máquina. A rotina de todo dia (iniciar, rodar, parar) está em "Como rodar", no
 começo deste documento.
 
-O cluster **não sobe junto com o Windows** — é decisão, e o porquê está em
+O cluster **não sobe junto com o Windows**, por decisão, e o porquê está em
 "Ambiente", adiante. E vale guardar um ponto que confunde: DBeaver, a extensão de
 PostgreSQL do VS Code e o `psql` **não iniciam** o banco. Eles abrem conexão com
 um servidor que já precisa estar no ar; sem ninguém rodando, o que vem é
-`conexão recusada` — nas duas pilhas, IPv6 e IPv4. Quando só uma das duas falha,
+`conexão recusada`, nas duas pilhas, IPv6 e IPv4. Quando só uma das duas falha,
 aí sim o problema costuma ser de configuração de escuta.
 
 #### Só na primeira vez
@@ -636,7 +636,7 @@ aí sim o problema costuma ser de configuração de escuta.
 & "C:\Program Files\PostgreSQL\19\bin\psql.exe" -h localhost -p 5432 -U postgres -c "CREATE USER portaria WITH PASSWORD 'portaria';" -c "CREATE DATABASE portaria OWNER portaria;"
 ```
 
-O `psql` acima precisa do cluster já iniciado — ou seja, subir o servidor
+O `psql` acima precisa do cluster já iniciado, ou seja, subir o servidor
 (passo 1 de "Como rodar") vem entre os dois comandos. O `CREATE USER` e o
 `CREATE DATABASE` existem porque as credenciais do
 `application-postgres.properties` são `portaria`/`portaria`, e não as do
@@ -647,12 +647,12 @@ primeira execução da aplicação.
 
 #### Caminhos alternativos
 
-**Docker** — um comando no lugar de toda a criação do cluster. Exige o Docker
+**Docker**: um comando no lugar de toda a criação do cluster. Exige o Docker
 Desktop aberto e com o motor no ar (ver "Ambiente"), e a porta 5432 livre: o
 contêiner e o cluster próprio disputam a mesma, e com o cluster no ar o
 `docker run` falha com `port is already allocated`.
 
-No PowerShell, em **uma linha só** — a barra invertida de continuação é sintaxe
+No PowerShell, em **uma linha só**, porque a barra invertida de continuação é sintaxe
 de shell Unix e não funciona lá:
 
 ```powershell
@@ -668,11 +668,11 @@ docker run -d --name portaria-db -p 5432:5432 \
 ```
 
 O `docker run` devolve o identificador do contêiner assim que ele inicia, o que
-não significa que o banco já aceite conexão — o PostgreSQL ainda inicializa o
+não significa que o banco já aceite conexão, porque o PostgreSQL ainda inicializa o
 diretório de dados por dentro. Vale o mesmo `pg_isready` do passo 2 de "Como
 rodar" antes de subir a aplicação.
 
-Daí em diante, a rotina é a de "Como rodar" a partir do passo 3 — o contêiner
+Daí em diante, a rotina é a de "Como rodar" a partir do passo 3, e o contêiner
 substitui apenas os passos 1 e 2. Para parar e remover:
 
 ```powershell
@@ -688,7 +688,7 @@ nesta máquina até dezembro de 2026. Com `-v`, contêiner e volume saem juntos,
 relação ao cluster próprio, que sobrevive entre sessões. Para só pausar sem
 perder nada, use `docker stop` e depois `docker start portaria-db`.
 
-**PostgreSQL como serviço do Windows** — com o serviço no ar, basta criar o
+**PostgreSQL como serviço do Windows**: com o serviço no ar, basta criar o
 usuário e o banco, no `psql`:
 
 ```sql
@@ -719,7 +719,7 @@ subiria. Subir já é a prova.
 
 Uma pedra no caminho que não estava documentada em lugar nenhum e custou duas
 tentativas: a partir do Flyway 10, **o suporte a cada banco vive num módulo
-separado**. O `flyway-core` sozinho não reconhece PostgreSQL — ele conecta,
+separado**. O `flyway-core` sozinho não reconhece PostgreSQL: ele conecta,
 pergunta a versão, não encontra nenhum tipo de banco registrado que a atenda e
 recusa com:
 
@@ -738,7 +738,7 @@ recente dá exatamente o mesmo erro. O que falta é a dependência:
 </dependency>
 ```
 
-O H2 nunca precisou disso porque o suporte a ele já vem embutido no núcleo —
+O H2 nunca precisou disso porque o suporte a ele já vem embutido no núcleo,
 o que torna o problema invisível até o dia em que o segundo banco entra.
 
 ### O aviso do Flyway no PostgreSQL 19
@@ -772,7 +772,7 @@ configuração.
 
 ### O console do H2 não vaza para produção
 
-O console exige duas exceções de segurança — ignorar CSRF na rota dele e
+O console exige duas exceções de segurança: ignorar CSRF na rota dele e
 afrouxar `X-Frame-Options` para `SAMEORIGIN`, porque roda dentro de um frame.
 Essas exceções estão amarradas à propriedade `spring.h2.console.enabled`, e
 **não** ao nome do perfil.
@@ -786,7 +786,7 @@ justifica. No perfil `postgres` o console não sobe, e a aplicação roda com CS
 ### Os testes continuam no H2
 
 De propósito. Apontá-los ao PostgreSQL os deixaria lentos e dependentes de um
-serviço rodando — e eles precisam rodar em qualquer máquina, offline, em
+serviço rodando, e eles precisam rodar em qualquer máquina, offline, em
 segundos.
 
 O custo honesto disso é que a suíte não prova compatibilidade com o PostgreSQL;
@@ -801,7 +801,7 @@ ao preço de o build passar a exigir Docker. Fica anotado para o PI-II.
 Registro de uma observação feita por quem organiza e frequenta encontros de
 motoclube, e que corrige uma premissa do projeto:
 
-> Encontros de motoclube costumam flexibilizar bastante as inscrições tardias —
+> Encontros de motoclube costumam flexibilizar bastante as inscrições tardias,
 > para o dia do evento, ou para o segundo dia. Varia com a organização, mas é
 > normal.
 
@@ -821,19 +821,19 @@ reabre a discussão de check-in por dia ou por atividade, e não apenas por even
 
 ## Ambiente: duas decisões
 
-Nenhuma das duas é do projeto — são da máquina de desenvolvimento. Ficam
+Nenhuma das duas é do projeto, ambas são da máquina de desenvolvimento. Ficam
 registradas aqui porque custaram tempo e vão voltar a custar se ninguém lembrar
 do contexto.
 
 As duas seguem o mesmo princípio: **serviço de desenvolvimento sobe sob demanda,
 não junto com o sistema operacional.** E as duas esbarraram no mesmo
-mal-entendido — ferramenta cliente não inicia servidor, ela só conecta.
+mal-entendido: ferramenta cliente não inicia servidor, ela só conecta.
 
 ### Decidido: o PostgreSQL sobe sob demanda, não como serviço
 
 O serviço `postgresql-x64-18` não inicia. Roda com `NT AUTHORITY\NetworkService`
-e falha sem escrever nada no log do PostgreSQL nem no log de eventos do Windows
-— ou seja, morre antes de o servidor chegar a subir. O diretório de dados está
+e falha sem escrever nada no log do PostgreSQL nem no log de eventos do Windows,
+ou seja, morre antes de o servidor chegar a subir. O diretório de dados está
 íntegro (a última execução, em 10/10/2026, terminou com desligamento limpo).
 
 **Não vamos consertar, e isso é escolha, não desistência.** Banco de
@@ -844,7 +844,7 @@ encerrado depois.
 
 Vale saber o que isso implica, porque é fácil se enganar: DBeaver, a extensão do
 VS Code e o `psql` **não iniciam o banco**. Eles abrem uma conexão para um
-servidor que já precisa estar no ar — com nenhum rodando, o que se recebe é
+servidor que já precisa estar no ar, e com nenhum rodando, o que se recebe é
 `conexão recusada`. Subir o servidor vem antes, sempre.
 
 ### Decidido: o Docker também sobe sob demanda
@@ -852,21 +852,21 @@ servidor que já precisa estar no ar — com nenhum rodando, o que se recebe é
 O Docker Desktop funciona nesta máquina. O erro `failed to connect to the docker
 API` em `npipe:////./pipe/dockerDesktopLinuxEngine`, registrado antes como
 defeito, era outra coisa: o motor não estava no ar quando o comando foi dado.
-Mesmo mal-entendido do PostgreSQL — `docker ps` e `psql` conectam, não iniciam.
+Mesmo mal-entendido do PostgreSQL: `docker ps` e `psql` conectam, não iniciam.
 
 A rotina é a mesma: abrir o Docker Desktop, esperar o indicador do canto inferior
 esquerdo ficar verde em `Engine running`, usar, e fechar ao terminar. O
 `wsl -l -v` confirma de fora: com o motor no ar, a distribuição `docker-desktop`
 aparece como `Running`.
 
-O WSL2 já está habilitado nesta máquina — todas as distribuições aparecem em
-`VERSION 2` —, então o alerta antigo sobre conflito com o VirtualBox não se
+O WSL2 já está habilitado nesta máquina (todas as distribuições aparecem em
+`VERSION 2`), então o alerta antigo sobre conflito com o VirtualBox não se
 aplica: não há nada a habilitar, e a convivência entre os dois já é a de hoje.
 
 O caminho de contêiner foi exercitado de ponta a ponta em 29/10/2026, e o
 resultado vale como evidência da portabilidade. Num `postgres:18` criado minutos
 antes, vazio, a aplicação subiu no perfil `postgres` e o Flyway construiu o
-esquema inteiro — as sete migrações registradas com `success = t`, nenhuma linha
+esquema inteiro, com as sete migrações registradas com `success = t`, nenhuma linha
 de SQL escrita para este banco. O `ddl-auto=validate` passou, o `DadosIniciais`
 semeou um administrador, um evento e quatro inscrições, e uma segunda subida
 contra o mesmo banco não repetiu nada: o Flyway reconheceu a versão 7 e seguiu.
@@ -874,7 +874,7 @@ contra o mesmo banco não repetiu nada: o Flyway reconheceu a versão 7 e seguiu
 O check-in também foi exercitado ali, e esse teste importa mais no PostgreSQL do
 que no H2: o mesmo código lido duas vezes devolveu "já registrado", o contador
 não subiu e a tela continuou atendendo. É a restrição `UNIQUE (inscricao_id)`
-disparando e a transação própria do `RegistroDePresenca` absorvendo a violação —
+disparando e a transação própria do `RegistroDePresenca` absorvendo a violação,
 no banco que aborta a transação inteira quando uma restrição estoura, e onde o H2
 seria tolerante demais para expor um erro.
 
@@ -887,7 +887,7 @@ ambiente para o PI-II.
 
 O PI-I foi apresentado em 02/12/2026. Entre a nota e a Sprint 1 do PI-II, o
 projeto passou por uma revisão interna, com tudo coberto por testes: a suíte foi
-de 34 para 62.
+de 34 para 66.
 
 **Correções.** O fuso de Brasília virou uma constante única, `Fuso`, usada por
 todo horário do sistema, inclusive dois pontos que tinham ficado sem fuso. Link
@@ -910,6 +910,13 @@ existentes, e cada colaborador ficou nos eventos em que já estava.
 A conta só dá acesso depois que a pessoa abre o link enviado ao e-mail e define
 a senha, o que confirma que o e-mail é dela.
 
+**Propriedades de e-mail tipadas.** `portaria.email.*` passou a ser lida por um
+record com `@ConfigurationProperties`, no lugar do JSON de metadados escrito à
+mão. O modo virou enum: um valor digitado errado impede a subida com uma
+mensagem que aponta a propriedade e lista os valores aceitos, e o modo `smtp`
+sem `spring.mail.host` avisa o que falta, em vez de um genérico "nenhum
+EnviadorDeEmail encontrado".
+
 **Copiar equipe.** A equipe de um evento pode ser trazida para outro, com papel
 e função de cada pessoa. A origem precisa ser um evento que quem copia também
 organiza, e essa conferência é do serviço, porque o filtro só protege o evento
@@ -919,7 +926,7 @@ da URL.
 
 ## Backlog priorizado
 
-Deliberadamente fora desta entrega. Cada item tem justificativa de domínio — não
+Deliberadamente fora desta entrega. Cada item tem justificativa de domínio, não
 é lista de desejos:
 
 | Item | Por quê |

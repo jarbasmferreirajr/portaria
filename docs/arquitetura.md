@@ -6,7 +6,7 @@ versionado, com diff legível, e não acrescentam ferramenta nenhuma ao projeto.
 
 Uma observação que evita um mal-entendido comum: **não há um desenho por perfil.**
 Os perfis `dev`, `test` e `postgres` compartilham o mesmo código, as mesmas
-camadas e o mesmo fluxo — muda apenas quem responde na ponta do `DataSource`.
+camadas e o mesmo fluxo, e muda apenas quem responde na ponta do `DataSource`.
 Isso está no diagrama 4, e é tudo o que há para dizer a respeito.
 
 ---
@@ -78,7 +78,7 @@ existem.
 prévia (`inscrição já tem presença?`) resolve o caso comum e dá uma resposta
 boa ao operador. Ela sozinha, porém, seria um *check-then-act*: entre a
 consulta e a gravação cabe outro operador, em outro portão, lendo o mesmo
-código. Quem fecha essa janela é a restrição `UNIQUE (inscricao_id)` no banco —
+código. Quem fecha essa janela é a restrição `UNIQUE (inscricao_id)` no banco,
 e é por isso que o ramo "corrida com outro portão" existe no desenho.
 
 **A transação nova não é preciosismo.** Quando a restrição dispara, o
@@ -86,7 +86,7 @@ PostgreSQL marca a transação corrente como *rollback-only*: qualquer comando
 seguinte falha até alguém dar rollback. Se o `try/catch` estivesse dentro da
 mesma transação, a reconsulta logo abaixo também morreria, e a fila pararia. O
 `RegistroDePresenca` existe como componente separado só para carregar o
-`REQUIRES_NEW` — assim a violação acontece numa transação descartável e o
+`REQUIRES_NEW`: assim a violação acontece numa transação descartável e o
 serviço continua atendendo. **Este comportamento é do PostgreSQL; o H2 é mais
 tolerante.** É a razão de o perfil `postgres` ser o de trabalho.
 
@@ -100,8 +100,8 @@ não para de funcionar por causa do front-end.
 
 ## 2. Modelo de dados
 
-Sete tabelas. As restrições estão desenhadas porque, neste projeto, elas
-carregam regra de negócio — não são detalhe de implementação.
+Seis tabelas. As restrições estão desenhadas porque, neste projeto, elas
+carregam regra de negócio, não são detalhe de implementação.
 
 ```mermaid
 erDiagram
@@ -137,7 +137,7 @@ erDiagram
 
     CHECK_IN {
         bigint id PK
-        bigint inscricao_id FK "UK — uma presença por inscrição"
+        bigint inscricao_id FK "UK, uma presença por inscrição"
         timestamp registrado_em
         varchar registrado_por "operador que liberou"
     }
@@ -180,8 +180,8 @@ erDiagram
 escrita onde a concorrência de fato acontece.
 
 `UNIQUE (codigo)` em `inscricao` é único no sistema, não por evento. É o que
-permite ao operador digitar só o código, sem antes escolher o evento numa lista
-— e o controlador confere depois se o código pertence *a este* evento.
+permite ao operador digitar só o código, sem antes escolher o evento numa lista,
+e o controlador confere depois se o código pertence *a este* evento.
 
 `UNIQUE (evento_id, email)` impede a mesma pessoa de se inscrever duas vezes no
 mesmo evento, e permite que se inscreva em outros.
@@ -193,7 +193,7 @@ V7, o papel ficava na conta, e todo organizador administrava todos os eventos;
 a V8 levou o papel para a equipe de cada evento.
 
 E duas colunas guardam decisões de segurança. `token_hash` guarda o SHA-256 do
-token, nunca o token em claro — se o banco vazar, os links de recuperação não
+token, nunca o token em claro: se o banco vazar, os links de recuperação não
 servem para nada, pelo mesmo motivo que senha não se guarda em texto puro.
 `usado_em` torna o token de uso único sem apagar a linha, o que deixa rastro de
 quando o acesso foi recuperado.
@@ -235,7 +235,7 @@ flowchart TD
 
 **O pacote `evento` não aponta para ninguém, e isso foi construído.** Ele
 precisa saber quantas pessoas se inscreveram e quem está na equipe de cada
-evento — duas informações que vivem em `inscricao` e `usuario`. O caminho
+evento, duas informações que vivem em `inscricao` e `usuario`. O caminho
 ingênuo seria `evento` importar os dois, e aí surgiria o ciclo
 `inscricao → evento → inscricao`.
 
@@ -247,14 +247,14 @@ precisa da informação**, não no que a produz. `ContagemDeInscritos` e
 apontam para dentro de `evento`, e o ciclo não existe.
 
 **O pacote `email` é folha de propósito.** Ele nasceu dentro de `usuario`, onde
-foi usado primeiro — recuperação de senha e convite. Quando a inscrição passou a
+foi usado primeiro, na recuperação de senha e no convite. Quando a inscrição passou a
 mandar o código por e-mail, `inscricao` precisaria importar `usuario`, e aí
 apareceria o ciclo `inscricao → usuario → evento → inscricao`. Mover o envio
 para um pacote sem dependência nenhuma resolveu sem contorno: quem precisa
 enviar, importa `email`, e `email` não importa ninguém.
 
 **`configuracao` aponta para todo mundo e ninguém aponta para ele.** É onde
-moram a cadeia de filtros do Spring Security e o semeador de dados iniciais —
+moram a cadeia de filtros do Spring Security e o semeador de dados iniciais,
 código de montagem, que por natureza conhece as peças sem ser conhecido por
 elas.
 
@@ -288,7 +288,7 @@ o cluster instalado na máquina ou um contêiner.
 Isso foi verificado em 29/10/2026: o mesmo perfil, o mesmo comando e a mesma
 configuração subiram contra um `postgres:18` em contêiner criado minutos antes,
 vazio. O Flyway construiu as sete migrações do zero, o `ddl-auto=validate`
-passou e o check-in funcionou — inclusive o caminho da leitura repetida. Nenhuma
+passou e o check-in funcionou, inclusive o caminho da leitura repetida. Nenhuma
 linha de SQL ou de Java foi escrita para aquele banco.
 
 Repetido em 04/12/2026 contra um `postgres:19`, depois de o projeto trocar de
@@ -348,7 +348,7 @@ sequenceDiagram
 **O e-mail sai de dentro da transação de propósito.** Entrega de e-mail depende
 de rede e de um servidor que não é nosso; é a parte mais frágil do caminho. Se
 ela estivesse na mesma transação, uma caixa de entrada indisponível desfaria uma
-inscrição que já era válida — e a pessoa, de pé no formulário, veria um erro sem
+inscrição que já era válida, e a pessoa, de pé no formulário, veria um erro sem
 causa aparente. Fora da transação, a falha vira um aviso no log e o participante
 continua com o código na tela, que é o que de fato o faz entrar no evento.
 

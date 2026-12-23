@@ -36,23 +36,28 @@
                     <input type="email" id="email" th:field="*{email}">
                     <div class="erro-campo" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
                 </div>
-                <div class="campo">
-                    <label for="telefone">Telefone</label>
-                    <input type="tel" id="telefone" th:field="*{telefone}"
-                           placeholder="(47) 99999-0000">
-                    <div class="erro-campo" th:if="${#fields.hasErrors('telefone')}" th:errors="*{telefone}"></div>
+                <!-- Telefone e site lado a lado, os dois curtos. Um por linha, o
+                     cartão passava da altura da tela e obrigava a rolar até o
+                     botão de salvar. No celular voltam a um por linha. -->
+                <div class="linha linha-2">
+                    <div class="campo">
+                        <label for="telefone">Telefone</label>
+                        <input type="tel" id="telefone" th:field="*{telefone}"
+                               placeholder="(47) 99999-0000">
+                        <div class="erro-campo" th:if="${#fields.hasErrors('telefone')}" th:errors="*{telefone}"></div>
+                    </div>
+                    <div class="campo">
+                        <label for="site">Site ou rede social</label>
+                        <input type="text" id="site" th:field="*{site}"
+                               placeholder="instagram.com/seumotoclube">
+                        <div class="erro-campo" th:if="${#fields.hasErrors('site')}" th:errors="*{site}"></div>
+                    </div>
                 </div>
                 <div class="campo">
                     <label for="endereco">Endereço</label>
                     <input type="text" id="endereco" th:field="*{endereco}"
-                           placeholder="Rua, número, bairro — cidade/UF">
+                           placeholder="Rua, número, bairro, cidade/UF">
                     <div class="erro-campo" th:if="${#fields.hasErrors('endereco')}" th:errors="*{endereco}"></div>
-                </div>
-                <div class="campo">
-                    <label for="site">Site ou rede social</label>
-                    <input type="text" id="site" th:field="*{site}"
-                           placeholder="instagram.com/seumotoclube">
-                    <div class="erro-campo" th:if="${#fields.hasErrors('site')}" th:errors="*{site}"></div>
                 </div>
                 <button type="submit">Salvar dados</button>
                 <p class="dica">

@@ -752,8 +752,9 @@ PostgreSQL is 18.
 ```
 
 O Flyway mantém uma lista das versões contra as quais foi testado, e o 19 saiu
-depois da versão que a BOM do Spring Boot fixa. As sete migrações aplicam
-normalmente, porque são SQL padrão desde a primeira sprint.
+depois da versão que a BOM do Spring Boot fixa. As migrações aplicam
+normalmente, porque são SQL padrão desde a primeira sprint: em 23/12/2026, num
+`postgres:19` recém-criado, o Flyway aplicou da V1 à V8 e a aplicação subiu.
 
 A atualização para o Spring Boot 4.2.0, em 08/12/2026, trouxe o Flyway 12.11.0 e
 o aviso continuou: essa versão também verifica só até o PostgreSQL 18. O 4.2.1,

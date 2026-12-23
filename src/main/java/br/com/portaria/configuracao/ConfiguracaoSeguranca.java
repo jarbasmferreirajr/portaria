@@ -54,7 +54,10 @@ public class ConfiguracaoSeguranca {
                 // a caixa nativa de autenticação por cima da página.
                 // Quem esqueceu a senha não consegue autenticar-se: as duas
                 // rotas da recuperação precisam ser públicas por definição.
-                rotas.requestMatchers("/e/**", "/login", "/recuperar-senha", "/redefinir-senha",
+                // /error também: é para lá que o servidor encaminha um 404 da
+                // página pública, e sem isso o participante, que não tem conta,
+                // seria mandado para a tela de login em vez de ver o erro.
+                rotas.requestMatchers("/e/**", "/login", "/recuperar-senha", "/redefinir-senha", "/error",
                                       "/css/**", "/js/**", "/fontes/**", "/webjars/**",
                                       "/favicon.ico", "/favicon.svg").permitAll();
 

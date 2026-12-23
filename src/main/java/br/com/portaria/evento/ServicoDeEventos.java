@@ -1,5 +1,6 @@
 package br.com.portaria.evento;
 
+import br.com.portaria.NaoEncontrado;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,13 +38,13 @@ public class ServicoDeEventos {
     @Transactional(readOnly = true)
     public Evento porId(Long id) {
         return eventos.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Evento não encontrado: " + id));
+                .orElseThrow(() -> new NaoEncontrado("Evento não encontrado: " + id));
     }
 
     @Transactional(readOnly = true)
     public Evento porIdentificadorPublico(String identificador) {
         return eventos.findByIdentificadorPublico(identificador)
-                .orElseThrow(() -> new IllegalArgumentException("Evento não encontrado: " + identificador));
+                .orElseThrow(() -> new NaoEncontrado("Evento não encontrado: " + identificador));
     }
 
     @Transactional

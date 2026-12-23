@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<!-- Página de erro de toda a aplicação, no lugar da Whitelabel do Spring.
+
+     O Spring Boot procura primeiro error/<status>.html e, sem ele, usa esta.
+     Um arquivo só basta: o texto muda pelo status. Nada do erro técnico
+     aparece aqui, nem a URL pedida; isso fica no log do servidor. -->
+<head th:replace="~{layout :: cabecalho(${status == 404 ? 'Página não encontrada' : (status == 403 ? 'Acesso negado' : 'Erro')})}"></head>
+<body>
+
+<header th:replace="~{layout :: topo-publico}"></header>
+
+<div class="container-estreito" id="conteudo">
+    <th:block th:switch="${status}">
+        <th:block th:case="404">
+            <h1>Página não encontrada</h1>
+            <p class="sub">
+                O endereço não existe ou o evento não está mais disponível.
+                Se você recebeu este link de alguém, confira se ele chegou completo.
+            </p>
+        </th:block>
+        <th:block th:case="403">
+            <h1>Acesso negado</h1>
+            <p class="sub">
+                Sua conta não tem acesso a esta página. Se você trabalha neste
+                evento, peça ao organizador para incluir você na equipe.
+            </p>
+        </th:block>
+        <th:block th:case="*">
+            <h1>Algo deu errado</h1>
+            <p class="sub">
+                O sistema não conseguiu concluir o pedido. Tente de novo em
+                instantes; se continuar, avise o organizador do evento.
+            </p>
+        </th:block>
+    </th:block>
+
+    <p><a th:href="@{/}">Voltar ao início</a></p>
+</div>
+
+</body>
+</html>

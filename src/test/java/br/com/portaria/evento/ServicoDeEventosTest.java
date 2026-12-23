@@ -1,5 +1,6 @@
 package br.com.portaria.evento;
 
+import br.com.portaria.NaoEncontrado;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -66,9 +67,10 @@ class ServicoDeEventosTest {
         when(repositorio.findById(99L)).thenReturn(Optional.empty());
         when(repositorio.findByIdentificadorPublico("ausente")).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> servico.porId(99L)).isInstanceOf(IllegalArgumentException.class);
+        // NaoEncontrado, e não uma exceção genérica: é ela que vira 404 na tela.
+        assertThatThrownBy(() -> servico.porId(99L)).isInstanceOf(NaoEncontrado.class);
         assertThatThrownBy(() -> servico.porIdentificadorPublico("ausente"))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(NaoEncontrado.class);
     }
 
     @Test

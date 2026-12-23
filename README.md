@@ -2,7 +2,8 @@
 
 Gerenciador de eventos com inscrições e check-in presencial.
 
-Projeto Integrador I — IFSC Gaspar.
+Projeto Integrador I, IFSC Câmpus Gaspar. Em preparação para o Projeto
+Integrador II, em 2027.1.
 
 **Documentação**
 
@@ -18,11 +19,17 @@ Projeto Integrador I — IFSC Gaspar.
 
 O núcleo é uma afirmação verificável: **esta pessoa esteve fisicamente aqui**.
 
-1. O organizador cria um evento e recebe um **link público de inscrição**.
+1. O organizador cria a própria conta, cria um evento e recebe um **link
+   público de inscrição**.
 2. O participante se inscreve sem login e recebe um **código de 6 caracteres**.
 3. Na entrada, o operador digita o código no **painel de portaria**.
-4. O sistema responde de uma entre três formas — liberado, já registrado, ou não
-   encontrado — e o contador de presentes atualiza na hora.
+4. O sistema responde de uma entre três formas, liberado, já registrado ou não
+   encontrado, e o contador de presentes atualiza na hora.
+
+Cada evento tem a sua **equipe de organização**: quem o organiza e quem trabalha
+na portaria. O papel é do vínculo com o evento, e não da conta, então a mesma
+pessoa pode organizar o encontro do seu motoclube e trabalhar no de outro, e
+cada conta só enxerga os eventos em que está na equipe.
 
 Tudo o que vem depois (certificado com carga horária, retirada de kit, sorteio,
 prestação de contas) é consequência dessa presença confirmada, e não altera
@@ -65,7 +72,7 @@ a versão antiga, e ninguém percebe porque nada quebra. Onde existe uma fonte
 única da verdade, o lugar do número é lá.
 
 Não há framework de CSS nem de JavaScript, e não há etapa de build de
-*frontend*: são 12 templates Thymeleaf, uma folha de estilo e três scripts,
+*frontend*: são 14 templates Thymeleaf, uma folha de estilo e três scripts,
 escritos à mão. A identidade visual descrita adiante depende disso — ela não
 sobreviveria por cima de um tema pronto.
 
@@ -322,9 +329,14 @@ a senha ("credenciais inválidas"), de propósito, para não revelar quais
 e-mails têm conta.
 
 Essa conta é semeada na primeira execução de cada banco, junto com um evento de
-exemplo com quatro inscritos, para haver o que demonstrar imediatamente. Como o
-sistema permite alterar e-mail e senha pelas próprias telas, **estes valores
-valem enquanto ninguém os tiver trocado** — vale conferir antes de apresentar.
+exemplo com quatro inscritos, e é a organizadora dele, para haver o que
+demonstrar imediatamente. Como o sistema permite alterar e-mail e senha pelas
+próprias telas, **estes valores valem enquanto ninguém os tiver trocado**. Vale
+conferir antes de apresentar.
+
+Qualquer outra conta nasce pelo **Criar conta**, na tela de entrada. A senha é
+definida pelo link que vai por e-mail; no modo `log`, que é o padrão, esse
+e-mail sai impresso no console da aplicação, com o link dentro.
 
 ### Roteiro de demonstração (3 minutos)
 
@@ -337,6 +349,16 @@ valem enquanto ninguém os tiver trocado** — vale conferir antes de apresentar
 6. **Digitar o mesmo código de novo** → "já registrado", e o contador *não* sobe.
    Este é o ponto técnico central da entrega.
 7. Digitar um código inventado → não encontrado.
+
+### Roteiro de demonstração: equipe e acesso (2 minutos)
+
+1. Na tela de entrada, **Criar conta** com um e-mail novo. Copiar o link do
+   console, definir a senha e entrar: a lista de eventos vem vazia.
+2. Cadastrar um evento: a conta vira organizadora dele.
+3. Trocar na URL o número do evento pelo do evento de exemplo → **Acesso
+   negado**. Esta é a outra metade do ponto técnico: cada equipe só enxerga os
+   próprios eventos, e quem decide é a cadeia de filtros, antes do controlador.
+4. Na **Equipe**, incluir um colaborador e mostrar o convite no console.
 
 No perfil `postgres`, o banco é inspecionado com qualquer cliente — a extensão de
 PostgreSQL do VS Code, o DBeaver ou o `psql` — em `localhost:5432`, banco
@@ -351,7 +373,8 @@ PostgreSQL do VS Code, o DBeaver ou o `psql` — em `localhost:5432`, banco
 > fornecedores de banco, e o fluxo da inscrição pública. Esta seção explica as
 > decisões; lá elas estão desenhadas.
 
-**Monolito modular, um pacote por domínio.** `evento`, `inscricao`, `checkin`.
+**Monolito modular, um pacote por domínio.** `evento`, `inscricao`, `checkin`,
+`usuario`, e `email` como folha que todos usam.
 Microsserviços foram descartados: não há problema de escala nem de times
 independentes que os justifique, e o custo operacional destruiria o prazo.
 
@@ -380,6 +403,32 @@ teclado (HID): digitam o código e pressionam Enter. O campo de digitação manu
 *é* a integração com o hardware — sem driver, sem SDK, sem dependência. O botão
 "Confirmar entrada" existe ao lado dele para o celular, onde não há tecla Enter
 evidente; os dois caminhos levam à mesma submissão.
+
+**O papel é do evento, e não da conta.** Uma conta, sozinha, não dá acesso a
+evento nenhum. A tabela `membro_equipe` liga pessoa e evento com o papel dela
+ali, organizador ou colaborador, e `UNIQUE (evento_id, usuario_id)` garante um
+papel por pessoa em cada evento. Até o PI-I o papel ficava na conta, e todo
+organizador administrava todos os eventos. Bastava enquanto havia um
+organizador só; com cada motoclube criando a própria conta, um organizador
+editaria, encerraria e exportaria os inscritos do evento de outro.
+
+**O acesso a cada evento é decidido na cadeia de filtros, num lugar só.** A
+regra lê o id da URL e pergunta à equipe daquele evento: a portaria aceita
+qualquer membro, o resto de `/eventos/{id}` só organizador. Nenhum controlador
+confere acesso, então uma rota nova debaixo de `/eventos/{id}` já nasce
+protegida. Evento de outra equipe, evento inexistente e id que não é número
+recebem o mesmo 403, para o sistema não confirmar que um evento existe. O
+`AcessoAosEventosTest` bate em todas as rotas do evento com três contas, de duas
+equipes, passando pela cadeia de filtros inteira.
+
+**Nenhuma resposta revela quem tem conta.** O login, a recuperação de senha e o
+cadastro respondem igual, exista ou não a conta, e nenhum dos três faz dentro
+da requisição um trabalho demorado que só aconteça quando a conta existe. Por
+isso todo e-mail sai pela `CaixaDeSaida`, depois do commit e numa
+linha de execução própria: com o SMTP dentro da requisição, pedir a recuperação
+para um e-mail com conta demorava mais, e dava erro 500 quando o servidor de
+e-mail caía. O cadastro inteiro também roda em segundo plano, porque só o
+caminho da conta nova passa pelo BCrypt.
 
 **Migrações com Flyway, em SQL padrão.** O esquema é criado exclusivamente pelas
 migrações e o Hibernate roda em `validate`. O SQL evita tipos proprietários, de
@@ -527,7 +576,7 @@ rota, ou seja, a segurança ficava afrouxada para um caminho que respondia 404.
 
 ## Banco de dados: três perfis, dois bancos
 
-A troca é de **configuração, não de código**. Nenhuma das sete migrações foi
+A troca é de **configuração, não de código**. Nenhuma migração foi
 reescrita: elas estão em SQL padrão desde a primeira sprint, e esta seção é a
 cobrança dessa aposta.
 
@@ -593,7 +642,7 @@ O `psql` acima precisa do cluster já iniciado — ou seja, subir o servidor
 `application-postgres.properties` são `portaria`/`portaria`, e não as do
 superusuário.
 
-O banco pode ficar vazio: o Flyway cria o esquema inteiro, da V1 à V7, na
+O banco pode ficar vazio: o Flyway cria o esquema inteiro, da V1 à V8, na
 primeira execução da aplicação.
 
 #### Caminhos alternativos
@@ -833,6 +882,40 @@ ambiente para o PI-II.
 
 ---
 
+## Depois da nota: preparação para o PI-II
+
+O PI-I foi apresentado em 02/12/2026. Entre a nota e a Sprint 1 do PI-II, o
+projeto passou por uma revisão interna, com tudo coberto por testes: a suíte foi
+de 34 para 62.
+
+**Correções.** O fuso de Brasília virou uma constante única, `Fuso`, usada por
+todo horário do sistema, inclusive dois pontos que tinham ficado sem fuso. Link
+de evento ou de inscrição inexistente responde 404, numa página de erro própria
+no lugar da Whitelabel do Spring. O e-mail da inscrição é gravado normalizado, e
+duas inscrições simultâneas com o mesmo endereço recebem a recusa normal, e não
+um erro 500. A confirmação confere se o código é do evento do link, e o
+formulário público fecha quando as vagas acabam.
+
+**E-mail depois do commit, em segundo plano.** Ver "Nenhuma resposta revela quem
+tem conta", em Decisões de arquitetura.
+
+**Equipe de organização por evento** (migração V8). O papel saiu da conta e foi
+para a equipe de cada evento, com um ou mais organizadores, e o acesso passou a
+ser decidido por evento na cadeia de filtros. A V8 converteu os dados sem mudar o
+acesso de ninguém: quem era organizador virou organizador de todos os eventos
+existentes, e cada colaborador ficou nos eventos em que já estava.
+
+**Cadastro público.** Qualquer pessoa cria a própria conta pela tela de entrada.
+A conta só dá acesso depois que a pessoa abre o link enviado ao e-mail e define
+a senha, o que confirma que o e-mail é dela.
+
+**Copiar equipe.** A equipe de um evento pode ser trazida para outro, com papel
+e função de cada pessoa. A origem precisa ser um evento que quem copia também
+organiza, e essa conferência é do serviço, porque o filtro só protege o evento
+da URL.
+
+---
+
 ## Backlog priorizado
 
 Deliberadamente fora desta entrega. Cada item tem justificativa de domínio — não
@@ -846,6 +929,8 @@ Deliberadamente fora desta entrega. Cada item tem justificativa de domínio — 
 | **Fila offline** (IndexedDB + código assinado por HMAC) | Encontro acontece em pátio e área rural, onde não há sinal confiável. |
 | **QR code** | Camada sobre o código curto. Exige HTTPS: a câmera do navegador só funciona em contexto seguro. |
 | **Capacidade sob concorrência** | Hoje é *check-then-act*; duas requisições podem disputar a última vaga. |
+| **Limite de pedidos** | Cadastro e recuperação de senha mandam e-mail para o endereço digitado, sem limite. Contas nunca confirmadas não dão acesso a nada, mas as mensagens chegam a quem não pediu. Limitar por origem é trabalho da implantação na AWS. |
+| **Mudar o papel na equipe** | Hoje, promover um colaborador a organizador exige remover e incluir de novo. |
 | **Comprovante conforme o tipo de evento** | Certificado com carga horária (acadêmico), comprovante simples (cultural), nenhum. Variação por polimorfismo, não por condicional. |
 | **Mostrar quem registrou cada entrada** | A coluna `registrado_por` de `check_in` é gravada a cada leitura e nunca exibida. Com vários operadores no portão, é o dado que responde "quem liberou esta pessoa?". |
 | **Retenção de dados / LGPD** | Definir base legal e prazo de descarte dos dados pessoais coletados. |

@@ -74,7 +74,7 @@ public class ControladorDeCheckIn {
                             Authentication autenticado,
                             Model modelo) {
         exigirAcessoAoEvento(id, autenticado);
-        String operador = autenticado != null ? autenticado.getName() : "desconhecido";
+        String operador = autenticado.getName();
         ResultadoCheckIn resultado = servicoDeCheckIn.registrarPorCodigo(codigo, id, operador);
 
         modelo.addAttribute("resultado", resultado);

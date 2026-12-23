@@ -112,14 +112,6 @@ public class ServicoDeColaboradores {
         return pessoa.getEmail();
     }
 
-    @Transactional
-    public void alterarFuncao(Long colaboradorId, String funcao) {
-        ColaboradorDoEvento vinculo = colaboradores.findById(colaboradorId)
-                .orElseThrow(() -> new InclusaoRecusada("Colaborador não encontrado."));
-        vinculo.alterarFuncao(funcao);
-        colaboradores.save(vinculo);
-    }
-
     /**
      * Remove o vínculo com o evento. A CONTA permanece, e os check-ins que a
      * pessoa registrou continuam atribuídos a ela -- apagar o histórico de quem
@@ -127,9 +119,10 @@ public class ServicoDeColaboradores {
      */
     @Transactional
     public void remover(Long eventoId, Long colaboradorId) {
-        colaboradores.findById(colaboradorId)
-                .filter(vinculo -> vinculo.getEvento().getId().equals(eventoId))
-                .ifPresent(colaboradores::delete);
+        ColaboradorDoEvento vinculo = colaboradores.findById(colaboradorId)
+                .filter(c -> c.getEvento().getId().equals(eventoId))
+                .orElseThrow(() -> new InclusaoRecusada("Colaborador não encontrado neste evento."));
+        colaboradores.delete(vinculo);
     }
 
     @Transactional(readOnly = true)

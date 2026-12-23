@@ -107,9 +107,13 @@ public class ControladorDeColaboradores {
     @PostMapping("/{colaboradorId}/remover")
     public String remover(@PathVariable Long eventoId, @PathVariable Long colaboradorId,
                           RedirectAttributes atributos) {
-        colaboradores.remover(eventoId, colaboradorId);
-        atributos.addFlashAttribute("sucesso",
-                "Colaborador removido do evento. A conta e os check-ins registrados por ele permanecem.");
+        try {
+            colaboradores.remover(eventoId, colaboradorId);
+            atributos.addFlashAttribute("sucesso",
+                    "Colaborador removido do evento. A conta e os check-ins registrados por ele permanecem.");
+        } catch (ServicoDeColaboradores.InclusaoRecusada recusa) {
+            atributos.addFlashAttribute("erroFlash", recusa.getMessage());
+        }
         return "redirect:/eventos/" + eventoId + "/colaboradores";
     }
 

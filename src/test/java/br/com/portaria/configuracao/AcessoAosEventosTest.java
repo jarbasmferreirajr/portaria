@@ -123,6 +123,8 @@ class AcessoAosEventosTest {
         negado(post(rota("/equipe")).with(user(liderB)).with(csrf()));
         negado(post(rota("/equipe/1/remover")).with(user(liderB)).with(csrf()));
         negado(post(rota("/equipe/1/reenviar-convite")).with(user(liderB)).with(csrf()));
+        negado(post(rota("/equipe/1/papel")).param("papel", "ORGANIZADOR").with(user(liderB)).with(csrf()));
+        negado(post(rota("/equipe/copiar")).param("origemId", "1").with(user(liderB)).with(csrf()));
         negado(get(rota("/checkin")).with(user(liderB)));
         negado(post(rota("/checkin")).param("codigo", "ABC234").with(user(liderB)).with(csrf()));
 
@@ -143,6 +145,13 @@ class AcessoAosEventosTest {
         negado(post(rota("/encerrar")).with(user(porteiroA)).with(csrf()));
         negado(get(rota("/inscritos.csv")).with(user(porteiroA)));
         negado(get(rota("/equipe")).with(user(porteiroA)));
+        // Nem pela porta dos fundos: as ações da equipe também são de organizador.
+        // A troca de papel é a que mais importa, porque o colaborador poderia
+        // tentar promover a si mesmo.
+        negado(post(rota("/equipe")).with(user(porteiroA)).with(csrf()));
+        negado(post(rota("/equipe/1/papel")).param("papel", "ORGANIZADOR").with(user(porteiroA)).with(csrf()));
+        negado(post(rota("/equipe/1/remover")).with(user(porteiroA)).with(csrf()));
+        negado(post(rota("/equipe/copiar")).param("origemId", "1").with(user(porteiroA)).with(csrf()));
 
         mvc.perform(get("/eventos").with(user(porteiroA)))
                 .andExpect(status().isOk())

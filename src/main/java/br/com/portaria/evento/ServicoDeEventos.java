@@ -74,7 +74,11 @@ public class ServicoDeEventos {
     @Transactional
     public Evento atualizar(Long id, String nome, String descricao, String local,
                             LocalDateTime inicio, LocalDateTime fim, Integer capacidade) {
-        Evento evento = porId(id);
+        // Travado, como na inscrição: sem a trava, uma inscrição gravada entre a
+        // contagem abaixo e a gravação deixaria o evento com mais inscritos que
+        // a capacidade nova.
+        Evento evento = eventos.travar(id)
+                .orElseThrow(() -> new NaoEncontrado("Evento não encontrado: " + id));
 
         long jaInscritos = inscritos.contarDoEvento(id);
         if (capacidade != null && capacidade < jaInscritos) {

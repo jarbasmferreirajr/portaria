@@ -94,7 +94,7 @@ class ServicoDeEventosTest {
     void atualizarNaoMudaOIdentificadorPublico() {
         Evento evento = new Evento("Nome Antigo", null, "Patio", LocalDateTime.now(),
                 LocalDateTime.now().plusHours(4), 100, "nome-antigo");
-        when(repositorio.findById(7L)).thenReturn(Optional.of(evento));
+        when(repositorio.travar(7L)).thenReturn(Optional.of(evento));
         when(repositorio.save(any(Evento.class))).thenAnswer(i -> i.getArgument(0));
 
         servico.atualizar(7L, "Nome Novo", "Outra descricao", "Outro local",
@@ -110,7 +110,7 @@ class ServicoDeEventosTest {
     void recusaCapacidadeMenorQueOsJaInscritos() {
         Evento evento = new Evento("Encontro", null, "Patio", LocalDateTime.now(),
                 LocalDateTime.now().plusHours(4), 300, "encontro");
-        when(repositorio.findById(7L)).thenReturn(Optional.of(evento));
+        when(repositorio.travar(7L)).thenReturn(Optional.of(evento));
         when(inscritos.contarDoEvento(7L)).thenReturn(50L);
 
         assertThatThrownBy(() -> servico.atualizar(7L, "Encontro", null, "Patio",
@@ -120,5 +120,22 @@ class ServicoDeEventosTest {
 
         // A capacidade original permanece intacta.
         assertThat(evento.getCapacidade()).isEqualTo(300);
+    }
+
+    @Test
+    void atualizarTravaOEventoAntesDeContarOsInscritos() {
+        Evento evento = new Evento("Encontro", null, "Patio", LocalDateTime.now(),
+                LocalDateTime.now().plusHours(4), 300, "encontro");
+        when(repositorio.travar(7L)).thenReturn(Optional.of(evento));
+        when(repositorio.save(any(Evento.class))).thenAnswer(i -> i.getArgument(0));
+
+        servico.atualizar(7L, "Encontro", null, "Patio",
+                LocalDateTime.now(), LocalDateTime.now().plusHours(4), 200);
+
+        // Contar antes de travar deixaria uma inscrição simultânea passar entre
+        // a contagem e a gravação da capacidade nova.
+        var ordem = inOrder(repositorio, inscritos);
+        ordem.verify(repositorio).travar(7L);
+        ordem.verify(inscritos).contarDoEvento(7L);
     }
 }

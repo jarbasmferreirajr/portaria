@@ -20,9 +20,15 @@ import java.util.Optional;
  *
  * Todos os organizadores de um evento têm o mesmo poder. A única regra entre
  * eles é que o evento nunca fica sem nenhum: sem organizador, ninguém mais
- * conseguiria administrá-lo. Remover e rebaixar contam os organizadores com o
- * evento travado, para que dois organizadores tirando um ao outro no mesmo
- * instante não passem juntos pela contagem.
+ * conseguiria administrá-lo.
+ *
+ * Toda alteração da equipe trava o evento antes de conferir e gravar. Remover e
+ * rebaixar contam os organizadores, e dois organizadores tirando um ao outro no
+ * mesmo instante passariam juntos pela contagem. Incluir e copiar conferem se a
+ * pessoa já está na equipe, e duas inclusões simultâneas da mesma pessoa
+ * passariam juntas pela conferência: a restrição única do banco barraria a
+ * segunda, mas como erro 500. Com a trava, a segunda espera a primeira gravar e
+ * recebe a recusa normal.
  */
 @Service
 public class ServicoDaEquipe {
@@ -104,6 +110,8 @@ public class ServicoDaEquipe {
         if (!equipe.temPapel(origemId, Usuario.normalizarEmail(emailDeQuemCopia), PapelNaEquipe.ORGANIZADOR)) {
             throw new InclusaoRecusada("Você só pode copiar a equipe de um evento que você organiza.");
         }
+        // Só o destino recebe gente nova; a origem é apenas lida.
+        travarEvento(destino.getId());
 
         int incluidos = 0;
         int jaEstavam = 0;
@@ -134,6 +142,7 @@ public class ServicoDaEquipe {
     @Transactional
     public Resultado incluir(Evento evento, String nome, String email, PapelNaEquipe papel,
                              String funcao, String urlBase) {
+        travarEvento(evento.getId());
         String normalizado = Usuario.normalizarEmail(email);
         Optional<Usuario> existente = usuarios.findByEmail(normalizado);
 
@@ -185,8 +194,8 @@ public class ServicoDaEquipe {
      * check-ins que a pessoa registrou continuam atribuídos a ela -- apagar o
      * histórico de quem saiu inutilizaria o próprio registro de presença.
      *
-     * A contagem de organizadores acontece com o evento travado: veja a
-     * explicação no topo da classe.
+     * A contagem de organizadores acontece com o evento travado: veja o topo
+     * da classe.
      */
     @Transactional
     public String remover(Long eventoId, Long membroId) {

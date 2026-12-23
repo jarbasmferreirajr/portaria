@@ -105,6 +105,11 @@ public class ControladorInscricaoPublica {
 
             return "redirect:" + caminho;
         } catch (ServicoDeInscricoes.InscricaoRecusada recusa) {
+            // Monta a página de novo: a recusa pode ter vindo justamente de a
+            // última vaga acabar, ou de o evento ser encerrado, durante o envio.
+            // Com o estado de antes, a tela mostraria "1 vagas restantes" logo
+            // acima de "As vagas para este evento se esgotaram".
+            prepararPagina(eventos.porIdentificadorPublico(identificador), modelo);
             modelo.addAttribute("erroInscricao", recusa.getMessage());
             return PAGINA_INSCRICAO;
         }

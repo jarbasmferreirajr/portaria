@@ -58,6 +58,9 @@ class ServicoDaEquipeTest {
         eventoPersistido = mock(Evento.class);
         when(eventoPersistido.getId()).thenReturn(1L);
         when(eventoPersistido.getNome()).thenReturn("Encontro");
+        // Toda alteração da equipe trava o evento. O evento recém-construído tem
+        // id nulo, então a regra geral vem antes da específica do id 1.
+        when(eventos.travar(any())).thenReturn(Optional.of(evento));
         when(eventos.travar(1L)).thenReturn(Optional.of(eventoPersistido));
     }
 
@@ -256,6 +259,19 @@ class ServicoDaEquipeTest {
         InOrder ordem = inOrder(eventos, equipe);
         ordem.verify(eventos).travar(1L);
         ordem.verify(equipe).countByEventoIdAndPapel(1L, PapelNaEquipe.ORGANIZADOR);
+    }
+
+    @Test
+    @DisplayName("A inclusão trava o evento antes de conferir se a pessoa já está na equipe")
+    void inclusaoTravaOEventoAntesDeConferir() {
+        Usuario existente = new Usuario("Vice", "vice@motoclube.com", "hash");
+        when(usuarios.findByEmail("vice@motoclube.com")).thenReturn(Optional.of(existente));
+
+        servico.incluir(eventoPersistido, "Vice", "vice@motoclube.com", PapelNaEquipe.ORGANIZADOR, null, URL);
+
+        InOrder ordem = inOrder(eventos, equipe);
+        ordem.verify(eventos).travar(1L);
+        ordem.verify(equipe).existsByEventoIdAndUsuarioId(eq(1L), any());
     }
 
     @Test

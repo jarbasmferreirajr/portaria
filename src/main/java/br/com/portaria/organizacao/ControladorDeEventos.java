@@ -1,7 +1,10 @@
-package br.com.portaria.evento;
+package br.com.portaria.organizacao;
 
 import br.com.portaria.checkin.CheckIn;
 import br.com.portaria.checkin.RepositorioDeCheckIns;
+import br.com.portaria.evento.EquipesDosEventos;
+import br.com.portaria.evento.Evento;
+import br.com.portaria.evento.ServicoDeEventos;
 import br.com.portaria.inscricao.Inscricao;
 import br.com.portaria.inscricao.ServicoDeInscricoes;
 import jakarta.validation.Valid;
@@ -32,6 +35,12 @@ import java.util.stream.Collectors;
 
 /**
  * Área do organizador: listar, criar e acompanhar eventos.
+ *
+ * Mora num pacote próprio, e não em evento, porque a página do evento junta
+ * três domínios: o evento, os inscritos e as entradas. Dentro de evento, este
+ * controlador faria o pacote apontar para inscricao e checkin, que já apontam
+ * para ele, e o ciclo voltaria. Aqui ele é como configuracao: conhece as
+ * peças, e nenhuma delas o conhece.
  *
  * Nenhuma checagem de acesso nas rotas com id: só organizador do evento chega
  * a elas, e quem garante isso é a cadeia de filtros (ver ConfiguracaoSeguranca).

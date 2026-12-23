@@ -49,6 +49,12 @@ public class ServicoDeRecuperacaoDeSenha {
      * convidado pode só abrir o e-mail no fim de semana.
      */
     private static final Duration VALIDADE_DO_CONVITE = Duration.ofDays(7);
+
+    /**
+     * O cadastro fica no meio: quem acabou de se cadastrar costuma abrir o
+     * e-mail na hora, mas pode estar sem sinal ou no celular errado.
+     */
+    private static final Duration VALIDADE_DO_CADASTRO = Duration.ofDays(1);
     private static final int BYTES_DO_TOKEN = 32;
 
     private final RepositorioDeUsuarios usuarios;
@@ -121,6 +127,31 @@ public class ServicoDeRecuperacaoDeSenha {
                 corpoDoConvite(usuario, nomeDoEvento, organizador, link));
     }
 
+    /**
+     * Manda a quem se cadastrou o link para definir a senha. É o mesmo
+     * mecanismo do convite, com outro texto e outra validade.
+     */
+    @Transactional
+    public void confirmarCadastro(Usuario usuario, String urlBase) {
+        tokens.findByUsuarioIdAndUsadoEmIsNull(usuario.getId())
+                .forEach(TokenDeRecuperacao::invalidar);
+
+        String link = urlBase + "/redefinir-senha?token=" + gerarToken(usuario, VALIDADE_DO_CADASTRO);
+        caixaDeSaida.postar(usuario.getEmail(), "Portaria - confirme seu cadastro",
+                corpoDoCadastro(usuario, link));
+    }
+
+    /**
+     * Alguém tentou se cadastrar com um e-mail que já tem conta. A tela de
+     * cadastro responde igual nos dois casos; quem fica sabendo é só o dono do
+     * e-mail, na própria caixa de entrada. Nenhum token é gerado: quem quiser
+     * entrar e não lembra a senha usa a recuperação, como sempre.
+     */
+    public void avisarContaExistente(Usuario usuario, String urlBase) {
+        caixaDeSaida.postar(usuario.getEmail(), "Portaria - voce ja tem conta",
+                corpoDaContaExistente(usuario, urlBase));
+    }
+
     private String gerarToken(Usuario usuario, Duration validade) {
         String token = sortearToken();
         tokens.save(new TokenDeRecuperacao(usuario, hashDe(token),
@@ -180,6 +211,38 @@ public class ServicoDeRecuperacaoDeSenha {
                Se não foi você quem pediu, ignore esta mensagem: nada muda na
                sua conta enquanto o link não for aberto.
                """.formatted(usuario.getNome(), link, VALIDADE.toMinutes());
+    }
+
+    private String corpoDoCadastro(Usuario usuario, String link) {
+        return """
+               Olá, %s.
+
+               Recebemos o seu cadastro no Portaria, o sistema de inscrições e
+               controle de entrada para eventos presenciais.
+
+               Para confirmar o e-mail e criar sua senha, abra:
+
+               %s
+
+               O link vale por %d horas e só pode ser usado uma vez.
+
+               Se não foi você quem se cadastrou, ignore esta mensagem: sem
+               abrir o link, ninguém consegue entrar com este e-mail.
+               """.formatted(usuario.getNome(), link, VALIDADE_DO_CADASTRO.toHours());
+    }
+
+    private String corpoDaContaExistente(Usuario usuario, String urlBase) {
+        return """
+               Olá, %s.
+
+               Alguém tentou criar uma conta no Portaria com este e-mail, mas
+               você já tem uma. Nada foi alterado nela.
+
+               Para entrar:                 %s/login
+               Se não lembra a senha:       %s/recuperar-senha
+
+               Se não foi você, ignore esta mensagem.
+               """.formatted(usuario.getNome(), urlBase, urlBase);
     }
 
     private String corpoDoConvite(Usuario usuario, String nomeDoEvento, boolean organizador,

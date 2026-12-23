@@ -138,6 +138,14 @@ public class ServicoDaEquipe {
      * Se a pessoa já tem conta -- porque organiza outro evento, ou já trabalhou
      * em algum -- o vínculo é só criado. Não se cria uma segunda conta para o
      * mesmo e-mail, nem se reenvia convite para quem já tem senha.
+     *
+     * LIMITAÇÃO CONHECIDA: a trava é por evento. Dois eventos DIFERENTES
+     * convidando no mesmo instante o mesmo e-mail que ainda não tem conta (ou um
+     * convite e um cadastro público simultâneos) não esperam um pelo outro: os
+     * dois veem a conta ausente, e o segundo a criar esbarra na restrição única
+     * de usuario.email, como erro. Nenhum dado fica inconsistente, e a segunda
+     * tentativa funciona, porque aí a conta já existe. Exige duas equipes
+     * convidando a mesma pessoa nova no mesmo segundo; fica registrado aqui.
      */
     @Transactional
     public Resultado incluir(Evento evento, String nome, String email, PapelNaEquipe papel,

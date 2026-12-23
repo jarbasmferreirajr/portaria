@@ -61,6 +61,13 @@
     </nav>
 </header>
 
+<!-- Rodapé de todas as telas, logadas ou públicas. Fica no fim da página
+     mesmo quando o conteúdo é curto: o corpo é uma coluna flexível e o
+     rodapé empurra a si mesmo para baixo (ver "rodapé" no app.css). -->
+<footer class="rodape-site" th:fragment="rodape">
+    Copyright © 2026 · Desenvolvido por Jarbas Jr.
+</footer>
+
 <!-- Barra das páginas públicas: a mesma marca, sem navegação, porque o
      participante não tem conta nem para onde ir dentro do sistema. -->
 <header class="topo" th:fragment="topo-publico">

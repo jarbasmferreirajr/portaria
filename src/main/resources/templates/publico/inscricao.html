@@ -5,7 +5,7 @@
 
 <header th:replace="~{layout :: topo-publico}"></header>
 
-<div class="container-estreito" id="conteudo">
+<div class="container-medio" id="conteudo">
     <h1 th:text="${evento.nome}">Evento</h1>
     <p class="sub">
         <span th:text="${evento.local}">Local</span><br>
@@ -41,24 +41,28 @@
         <div class="aviso" th:if="${erroInscricao}" th:text="${erroInscricao}"></div>
 
         <form th:action="@{/e/{identificador}(identificador=${evento.identificadorPublico})}" th:object="${formulario}" method="post">
-            <div class="campo">
-                <label for="nome">Nome completo *</label>
-                <input type="text" id="nome" th:field="*{nome}" autofocus>
-                <div class="erro-campo" th:if="${#fields.hasErrors('nome')}" th:errors="*{nome}"></div>
-            </div>
-            <div class="campo">
-                <label for="email">E-mail *</label>
-                <input type="email" id="email" th:field="*{email}">
-                <div class="erro-campo" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
+            <!-- Campos em pares na tela larga e um por linha no celular, onde
+                 a maioria das inscrições acontece (ver .linha-2). -->
+            <div class="linha linha-2">
+                <div class="campo">
+                    <label for="nome">Nome completo *</label>
+                    <input type="text" id="nome" th:field="*{nome}" autocomplete="name" autofocus>
+                    <div class="erro-campo" th:if="${#fields.hasErrors('nome')}" th:errors="*{nome}"></div>
+                </div>
+                <div class="campo">
+                    <label for="email">E-mail *</label>
+                    <input type="email" id="email" th:field="*{email}" autocomplete="email">
+                    <div class="erro-campo" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
+                </div>
             </div>
             <div class="linha linha-2">
                 <div class="campo">
                     <label for="telefone">Telefone</label>
-                    <input type="text" id="telefone" th:field="*{telefone}">
+                    <input type="tel" id="telefone" th:field="*{telefone}" autocomplete="tel">
                 </div>
                 <div class="campo">
                     <label for="cidade">Cidade</label>
-                    <input type="text" id="cidade" th:field="*{cidade}">
+                    <input type="text" id="cidade" th:field="*{cidade}" autocomplete="address-level2">
                 </div>
             </div>
             <div class="campo">
@@ -72,6 +76,8 @@
         </form>
     </div>
 </div>
+
+<footer th:replace="~{layout :: rodape}"></footer>
 
 </body>
 </html>

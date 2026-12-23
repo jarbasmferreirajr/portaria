@@ -5,13 +5,13 @@
 
 <header th:replace="~{layout :: topo}"></header>
 
-<div class="container-estreito" id="conteudo">
+<div class="container-medio" id="conteudo">
     <h1>Editar evento</h1>
     <p class="sub" th:text="${evento.nome}">Nome atual</p>
 
     <div th:if="${evento.encerrado}" class="aviso atencao">
         Este evento está com as <strong>inscrições encerradas</strong>. A edição
-        continua permitida — o evento ainda vai acontecer, e local, horário e
+        continua permitida: o evento ainda vai acontecer, e local, horário e
         descrição podem precisar de ajuste.
     </div>
 
@@ -19,15 +19,20 @@
 
     <div class="cartao">
         <form th:action="@{/eventos/{id}/editar(id=${evento.id})}" th:object="${formulario}" method="post">
-            <div class="campo">
-                <label for="nome">Nome do evento</label>
-                <input type="text" id="nome" th:field="*{nome}">
-                <div class="erro-campo" th:if="${#fields.hasErrors('nome')}" th:errors="*{nome}"></div>
-            </div>
-            <div class="campo">
-                <label for="local">Local</label>
-                <input type="text" id="local" th:field="*{local}">
-                <div class="erro-campo" th:if="${#fields.hasErrors('local')}" th:errors="*{local}"></div>
+            <!-- Em duas colunas na tela larga, e uma no celular (ver .linha-2).
+                 Numa coluna só, o formulário passava da altura de uma tela
+                 comum e obrigava a rolar para chegar ao botão de salvar. -->
+            <div class="linha linha-2">
+                <div class="campo">
+                    <label for="nome">Nome do evento</label>
+                    <input type="text" id="nome" th:field="*{nome}">
+                    <div class="erro-campo" th:if="${#fields.hasErrors('nome')}" th:errors="*{nome}"></div>
+                </div>
+                <div class="campo">
+                    <label for="local">Local</label>
+                    <input type="text" id="local" th:field="*{local}">
+                    <div class="erro-campo" th:if="${#fields.hasErrors('local')}" th:errors="*{local}"></div>
+                </div>
             </div>
             <div class="linha linha-2">
                 <div class="campo">
@@ -40,26 +45,30 @@
                     <input type="datetime-local" id="fim" th:field="*{fim}">
                 </div>
             </div>
-            <div class="campo">
-                <label for="capacidade">Capacidade</label>
-                <input type="number" id="capacidade" th:field="*{capacidade}" min="1">
-                <div class="erro-campo" th:if="${#fields.hasErrors('capacidade')}" th:errors="*{capacidade}"></div>
+            <div class="linha linha-2">
+                <div class="campo">
+                    <label for="capacidade">Capacidade</label>
+                    <input type="number" id="capacidade" th:field="*{capacidade}" min="1">
+                    <div class="erro-campo" th:if="${#fields.hasErrors('capacidade')}" th:errors="*{capacidade}"></div>
+                </div>
             </div>
             <div class="campo">
                 <label for="descricao">Descrição (opcional)</label>
-                <textarea id="descricao" rows="4" th:field="*{descricao}"></textarea>
+                <textarea id="descricao" rows="3" th:field="*{descricao}"></textarea>
             </div>
 
             <button type="submit">Salvar alterações</button>
             <a class="botao botao-secundario" th:href="@{/eventos/{id}(id=${evento.id})}">Cancelar</a>
 
             <p class="dica">
-                O endereço público do evento não muda ao editar o nome — ele já foi
+                O endereço público do evento não muda ao editar o nome: ele já foi
                 divulgado, e alterá-lo quebraria os links já compartilhados.
             </p>
         </form>
     </div>
 </div>
+
+<footer th:replace="~{layout :: rodape}"></footer>
 
 </body>
 </html>

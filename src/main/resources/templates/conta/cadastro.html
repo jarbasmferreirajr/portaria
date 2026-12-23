@@ -42,12 +42,13 @@
                 <button type="submit" class="botao-largo">Criar conta</button>
             </form>
 
-            <p class="dica centro">
-                <a th:href="@{/login}">Já tenho conta</a>
-            </p>
+            <div class="separador">Já tem conta?</div>
+            <a class="botao botao-secundario botao-largo" th:href="@{/login}">Entrar</a>
         </div>
     </div>
 </div>
+
+<footer th:replace="~{layout :: rodape}"></footer>
 
 </body>
 </html>

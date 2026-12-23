@@ -35,18 +35,30 @@
                            placeholder="voce@exemplo.com" autofocus required>
                 </div>
                 <div class="campo">
-                    <label for="password">Senha</label>
+                    <!-- O "esqueci" fica junto do campo a que se refere: é ali
+                         que a pessoa está olhando quando não lembra a senha. -->
+                    <div class="rotulo-com-acao">
+                        <label for="password">Senha</label>
+                        <a class="link-discreto" th:href="@{/recuperar-senha}">Esqueci minha senha</a>
+                    </div>
                     <input type="password" id="password" name="password" autocomplete="current-password" required>
                 </div>
                 <button type="submit" class="botao-largo">Entrar</button>
-                <p class="dica centro">
-                    <a th:href="@{/recuperar-senha}">Esqueci minha senha</a>
-                    · <a th:href="@{/cadastro}">Criar conta</a>
-                </p>
             </form>
+
+            <!-- Criar conta é um caminho próprio, não um detalhe de rodapé:
+                 é por aqui que todo organizador novo começa. -->
+            <div class="separador">Ainda não tem conta?</div>
+            <a class="botao botao-secundario botao-largo" th:href="@{/cadastro}">Criar conta</a>
+            <p class="dica centro">
+                Para quem vai organizar eventos. Quem trabalha na equipe de um
+                evento entra pelo convite recebido por e-mail.
+            </p>
         </div>
     </div>
 </div>
+
+<footer th:replace="~{layout :: rodape}"></footer>
 
 </body>
 </html>

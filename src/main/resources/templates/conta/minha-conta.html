@@ -7,7 +7,10 @@
 
 <div class="container" id="conteudo">
     <h1>Minha conta</h1>
-    <p class="sub">Altere seus dados de acesso.</p>
+    <p class="sub">
+        Altere seus dados de acesso. Conta criada em
+        <span th:text="${#temporals.format(usuario.criadoEm, 'dd/MM/yyyy ''às'' HH:mm')}">data</span>.
+    </p>
 
     <div th:if="${sucesso}" class="aviso ok" th:text="${sucesso}"></div>
 
@@ -96,18 +99,9 @@
 
     </div>
 
-    <div class="cartao">
-        <h2>Conta</h2>
-        <div class="tabela-rolavel">
-            <table>
-                <tbody>
-                <tr><th>Criada em</th>
-                    <td th:text="${#temporals.format(usuario.criadoEm, 'dd/MM/yyyy ''às'' HH:mm')}">data</td></tr>
-                </tbody>
-            </table>
-        </div>
-    </div>
 </div>
+
+<footer th:replace="~{layout :: rodape}"></footer>
 
 </body>
 </html>

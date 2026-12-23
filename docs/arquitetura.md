@@ -214,14 +214,19 @@ flowchart TD
     end
 
     conf[configuracao<br/>segurança, dados iniciais]
+    org[organizacao<br/>telas do organizador]
     chk[checkin]
     ins[inscricao]
     usr[usuario]
     eml[email]
 
+    org --> evt
+    org --> ins
+    org --> chk
     chk --> ins
     chk --> evt
     ins --> evt
+    ins --> usr
     usr --> evt
     conf --> usr
     conf --> evt
@@ -246,12 +251,22 @@ precisa da informação**, não no que a produz. `ContagemDeInscritos` e
 `EquipesPorRepositorio`, em `usuario`. As setas de implementação
 apontam para dentro de `evento`, e o ciclo não existe.
 
+**As telas do organizador moram em `organizacao`, e não em `evento`.** A página
+do evento junta três domínios: os dados do evento, a lista de inscritos e o
+momento de entrada de cada um. Enquanto `ControladorDeEventos` morava em
+`evento`, o pacote apontava para `inscricao` e `checkin`, que já apontam para
+ele, e havia ciclo. Num pacote próprio, ele faz o papel de
+`configuracao`: conhece as peças, e nenhuma delas o conhece.
+
 **O pacote `email` é folha de propósito.** Ele nasceu dentro de `usuario`, onde
-foi usado primeiro, na recuperação de senha e no convite. Quando a inscrição passou a
-mandar o código por e-mail, `inscricao` precisaria importar `usuario`, e aí
-apareceria o ciclo `inscricao → usuario → evento → inscricao`. Mover o envio
-para um pacote sem dependência nenhuma resolveu sem contorno: quem precisa
-enviar, importa `email`, e `email` não importa ninguém.
+foi usado primeiro, na recuperação de senha e no convite. Quando a inscrição
+passou a mandar o código por e-mail, o envio foi para um pacote sem dependência
+nenhuma: quem precisa enviar, importa `email`, e `email` não importa ninguém.
+
+**`inscricao` aponta para `usuario` num único ponto.** `ServicoDeInscricoes` usa
+`Usuario.normalizarEmail` para gravar o e-mail na mesma forma canônica da conta,
+que é o que faz a restrição única do banco funcionar. A seta é de mão única:
+`usuario` não importa `inscricao`, e o grafo continua sem ciclo.
 
 **`configuracao` aponta para todo mundo e ninguém aponta para ele.** É onde
 moram a cadeia de filtros do Spring Security e o semeador de dados iniciais,
@@ -330,11 +345,14 @@ sequenceDiagram
     rect rgb(230, 240, 255)
         Note over Ctr,BD: uma transação
         Ctr->>Srv: inscrever
-        Srv->>Srv: evento aberto? dentro da capacidade?
+        Srv->>BD: SELECT evento FOR UPDATE
+        BD-->>Srv: evento travado até o commit
+        Srv->>BD: evento aberto? dentro da capacidade? e-mail novo?
         Srv->>Ger: gerar código de 6 caracteres
         Ger-->>Srv: sem 0, O, 1, I nem L
         Srv->>BD: INSERT em inscricao
-        BD-->>Srv: inscrição salva
+        BD-->>Srv: inscrição salva, ou violação de uk_inscricao_evento_email
+        Note over Srv: a violação vira a recusa normal<br/>"e-mail já inscrito", não erro 500
     end
 
     Ctr->>Cmp: enviar comprovante, FORA da transação
@@ -344,6 +362,16 @@ sequenceDiagram
     Cx-)Eml: em segundo plano: modo log ou smtp
     Note over Cx,Eml: falha aqui vira aviso no log<br/>a inscrição já está salva
 ```
+
+**A capacidade é conferida com o evento travado.** Contar os inscritos e depois
+gravar seria um *check-then-act*: duas pessoas enviando o formulário no mesmo
+instante para a última vaga contariam o mesmo número e entrariam as duas. A
+trava (`SELECT ... FOR UPDATE`) põe as inscrições do mesmo evento em fila; a
+segunda conta depois que a primeira gravou. Num teste com 12 envios simultâneos
+para 2 vagas, sem a trava entraram 11; com ela, exatamente 2. O e-mail repetido
+tem uma proteção a mais, a restrição única do banco, porque é gravado
+normalizado. A mesma trava protege a redução de capacidade na edição do evento
+e todas as alterações da equipe.
 
 **O e-mail sai de dentro da transação de propósito.** Entrega de e-mail depende
 de rede e de um servidor que não é nosso; é a parte mais frágil do caminho. Se

@@ -246,7 +246,7 @@ Se vier `nenhuma resposta`, o passo 1 não funcionou, e não adianta seguir.
 .\mvnw.cmd clean test
 ```
 
-Esperado: `Tests run: 71, Failures: 0, Errors: 0`.
+Esperado: `Tests run: 75, Failures: 0, Errors: 0`.
 
 **4. Subir a aplicação**
 
@@ -374,7 +374,9 @@ PostgreSQL do VS Code, o DBeaver ou o `psql`) em `localhost:5432`, banco
 > decisões; lá elas estão desenhadas.
 
 **Monolito modular, um pacote por domínio.** `evento`, `inscricao`, `checkin`,
-`usuario`, e `email` como folha que todos usam.
+`usuario`, e `email` como folha que todos usam. As telas do organizador ficam em
+`organizacao`, porque juntam evento, inscritos e entradas; dentro de `evento`,
+fechariam um ciclo entre os pacotes.
 Microsserviços foram descartados: não há problema de escala nem de times
 independentes que os justifique, e o custo operacional destruiria o prazo.
 
@@ -887,7 +889,7 @@ ambiente para o PI-II.
 
 O PI-I foi apresentado em 02/12/2026. Entre a nota e a Sprint 1 do PI-II, o
 projeto passou por uma revisão interna, com tudo coberto por testes: a suíte foi
-de 34 para 71.
+de 34 para 75.
 
 **Correções.** O fuso de Brasília virou uma constante única, `Fuso`, usada por
 todo horário do sistema, inclusive dois pontos que tinham ficado sem fuso. Link
@@ -922,10 +924,20 @@ os inscritos e depois gravava, e duas requisições simultâneas para a última 
 passavam juntas: num teste com 12 envios ao mesmo tempo para um evento com 2
 vagas, entraram 11. Agora a inscrição trava o evento (`SELECT ... FOR UPDATE`)
 antes de contar, e as requisições do mesmo evento passam uma de cada vez; o
-mesmo teste aceita exatamente 2. A trava vale também para remover ou rebaixar
-organizadores, que tinham a mesma corrida com a regra de nunca deixar o evento
-sem nenhum. `CapacidadeConcorrenteTest` dispara os pedidos simultâneos contra o
-banco de verdade.
+mesmo teste aceita exatamente 2. A mesma trava protege as outras regras que
+contam e depois gravam: reduzir a capacidade na edição do evento, remover ou
+rebaixar organizadores (o evento nunca fica sem nenhum) e incluir ou copiar
+gente na equipe, onde a mesma pessoa incluída duas vezes ao mesmo tempo dava
+erro 500 e agora recebe a recusa normal. `CapacidadeConcorrenteTest` e
+`EquipeConcorrenteTest` disparam os pedidos simultâneos contra o banco de
+verdade.
+
+**Revisão externa.** Uma segunda leitura do código apontou, além das travas
+acima, a tela de inscrição recusada mostrando "1 vagas restantes" logo acima de
+"vagas esgotadas" (a página era montada antes da recusa e não era refeita), as
+telas do organizador dentro do pacote `evento`, fechando um ciclo entre pacotes
+que a documentação dizia não existir, e rotas da equipe sem teste de acesso
+negado. Os três foram corrigidos, e as rotas ganharam teste.
 
 **Trocar o papel na equipe.** Colaborador vira organizador, e o contrário, sem
 remover e incluir de novo: a função, a conta e o convite ficam como estão.

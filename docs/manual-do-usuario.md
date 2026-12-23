@@ -538,6 +538,11 @@ Inclua a pessoa na equipe como **organizadora**. Depois que ela tiver acesso,
 você pode sair da equipe, se quiser. Os dois também podem continuar juntos: o
 evento aceita mais de um organizador.
 
+**Recebi dois convites, e o link do primeiro não funciona. E agora?**
+Use o link do convite mais recente. Cada convite novo substitui os anteriores,
+e só o último link vale. A senha é da conta, e não do evento: definida pelo
+último link, ela dá acesso a todos os eventos em que você está na equipe.
+
 **E se a pessoa perder o código?**
 Busque pelo nome na lista de inscritos, na página do evento. O código aparece
 na própria lista.

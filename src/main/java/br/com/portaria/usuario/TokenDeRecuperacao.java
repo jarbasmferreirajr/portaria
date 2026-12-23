@@ -15,8 +15,6 @@ import java.time.LocalDateTime;
 @Table(name = "token_recuperacao_senha")
 public class TokenDeRecuperacao {
 
-    /** Horário de Brasília: o servidor de implantação costuma rodar em UTC. */
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

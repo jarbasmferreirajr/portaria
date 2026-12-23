@@ -25,12 +25,6 @@ import jakarta.persistence.Table;
 @Table(name = "check_in")
 public class CheckIn {
 
-    /**
-     * O evento acontece em horário de Brasília, mas o servidor pode não estar
-     * nele -- plataformas de implantação costumam rodar em UTC. Sem o fuso
-     * explícito, um check-in das 20h seria gravado como 23h.
-     */
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

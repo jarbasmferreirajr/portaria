@@ -21,8 +21,6 @@ import java.util.Locale;
 @Table(name = "usuario")
 public class Usuario {
 
-    /** Horário de Brasília: o servidor de implantação costuma rodar em UTC. */
-
     public static final String PAPEL_ORGANIZADOR = "ORGANIZADOR";
     /** Trabalha no dia do evento: portaria, entrega de kit, apoio. */
     public static final String PAPEL_COLABORADOR = "COLABORADOR";

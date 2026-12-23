@@ -16,8 +16,6 @@ import java.time.LocalDateTime;
 @Table(name = "inscricao")
 public class Inscricao {
 
-    /** Horário de Brasília: o servidor de implantação costuma rodar em UTC. */
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

@@ -1,7 +1,7 @@
 package br.com.portaria.usuario;
 
 import br.com.portaria.Fuso;
-import br.com.portaria.email.EnviadorDeEmail;
+import br.com.portaria.email.CaixaDeSaida;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,6 +31,10 @@ import java.util.Optional;
  *    Responder "e-mail não encontrado" entregaria a lista de usuários a quem
  *    quisesse descobri-la, um endereço por vez.
  * 4. Pedir um token novo invalida os anteriores. Só o último link vale.
+ *
+ * A decisão 3 depende de o e-mail sair pela CaixaDeSaida, depois do commit e
+ * fora da requisição. Enviado aqui dentro, o tempo de resposta e a falha do
+ * SMTP voltariam a diferenciar quem tem conta de quem não tem.
  */
 @Service
 public class ServicoDeRecuperacaoDeSenha {
@@ -50,18 +54,18 @@ public class ServicoDeRecuperacaoDeSenha {
     private final RepositorioDeUsuarios usuarios;
     private final RepositorioDeTokensDeRecuperacao tokens;
     private final ServicoDeUsuarios servicoDeUsuarios;
-    private final EnviadorDeEmail enviador;
+    private final CaixaDeSaida caixaDeSaida;
 
     private final SecureRandom sorteador = new SecureRandom();
 
     public ServicoDeRecuperacaoDeSenha(RepositorioDeUsuarios usuarios,
                                        RepositorioDeTokensDeRecuperacao tokens,
                                        ServicoDeUsuarios servicoDeUsuarios,
-                                       EnviadorDeEmail enviador) {
+                                       CaixaDeSaida caixaDeSaida) {
         this.usuarios = usuarios;
         this.tokens = tokens;
         this.servicoDeUsuarios = servicoDeUsuarios;
-        this.enviador = enviador;
+        this.caixaDeSaida = caixaDeSaida;
     }
 
     /** Recusa por regra de negócio, não por falha técnica. */
@@ -76,7 +80,8 @@ public class ServicoDeRecuperacaoDeSenha {
      *
      * Não devolve nada e não lança exceção quando o e-mail não existe: quem
      * chama não deve conseguir distinguir os dois casos, nem por retorno, nem
-     * por tempo de resposta perceptível.
+     * por tempo de resposta perceptível. Por isso a mensagem é só postada: o
+     * envio de verdade acontece depois que esta requisição já respondeu.
      */
     @Transactional
     public void solicitar(String email, String urlBase) {
@@ -94,7 +99,7 @@ public class ServicoDeRecuperacaoDeSenha {
                 .forEach(TokenDeRecuperacao::invalidar);
 
         String link = urlBase + "/redefinir-senha?token=" + gerarToken(usuario, VALIDADE);
-        enviador.enviar(usuario.getEmail(), "Portaria - redefinicao de senha",
+        caixaDeSaida.postar(usuario.getEmail(), "Portaria - redefinicao de senha",
                 corpoDaRecuperacao(usuario, link));
     }
 
@@ -112,7 +117,7 @@ public class ServicoDeRecuperacaoDeSenha {
                 .forEach(TokenDeRecuperacao::invalidar);
 
         String link = urlBase + "/redefinir-senha?token=" + gerarToken(usuario, VALIDADE_DO_CONVITE);
-        enviador.enviar(usuario.getEmail(), "Portaria - convite para colaborar",
+        caixaDeSaida.postar(usuario.getEmail(), "Portaria - convite para colaborar",
                 corpoDoConvite(usuario, nomeDoEvento, link));
     }
 

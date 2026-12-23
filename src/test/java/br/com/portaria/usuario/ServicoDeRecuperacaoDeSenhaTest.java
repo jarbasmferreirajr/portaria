@@ -1,6 +1,6 @@
 package br.com.portaria.usuario;
 
-import br.com.portaria.email.EnviadorDeEmail;
+import br.com.portaria.email.CaixaDeSaida;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -34,7 +34,7 @@ class ServicoDeRecuperacaoDeSenhaTest {
     private RepositorioDeUsuarios usuarios;
     private RepositorioDeTokensDeRecuperacao tokens;
     private ServicoDeUsuarios servicoDeUsuarios;
-    private EnviadorDeEmail enviador;
+    private CaixaDeSaida caixaDeSaida;
     private ServicoDeRecuperacaoDeSenha servico;
 
     private Usuario usuario;
@@ -44,8 +44,8 @@ class ServicoDeRecuperacaoDeSenhaTest {
         usuarios = mock(RepositorioDeUsuarios.class);
         tokens = mock(RepositorioDeTokensDeRecuperacao.class);
         servicoDeUsuarios = mock(ServicoDeUsuarios.class);
-        enviador = mock(EnviadorDeEmail.class);
-        servico = new ServicoDeRecuperacaoDeSenha(usuarios, tokens, servicoDeUsuarios, enviador);
+        caixaDeSaida = mock(CaixaDeSaida.class);
+        servico = new ServicoDeRecuperacaoDeSenha(usuarios, tokens, servicoDeUsuarios, caixaDeSaida);
 
         usuario = new Usuario("Jarbas", "jarbas@exemplo.com", "hash-antigo", Usuario.PAPEL_ORGANIZADOR);
         when(tokens.save(any(TokenDeRecuperacao.class))).thenAnswer(c -> c.getArgument(0));
@@ -71,7 +71,7 @@ class ServicoDeRecuperacaoDeSenhaTest {
         servico.solicitar("ninguem@exemplo.com", "http://localhost:8080");
 
         verify(tokens, never()).save(any(TokenDeRecuperacao.class));
-        verify(enviador, never()).enviar(anyString(), anyString(), anyString());
+        verify(caixaDeSaida, never()).postar(anyString(), anyString(), anyString());
     }
 
     @Test
@@ -86,7 +86,7 @@ class ServicoDeRecuperacaoDeSenhaTest {
         verify(tokens).save(salvo.capture());
 
         ArgumentCaptor<String> corpo = ArgumentCaptor.forClass(String.class);
-        verify(enviador).enviar(eq("jarbas@exemplo.com"), anyString(), corpo.capture());
+        verify(caixaDeSaida).postar(eq("jarbas@exemplo.com"), anyString(), corpo.capture());
 
         String tokenEnviado = tokenDoLink(corpo.getValue());
 

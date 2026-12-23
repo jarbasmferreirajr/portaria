@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 
@@ -21,8 +22,13 @@ import org.springframework.mail.javamail.JavaMailSender;
  * A propriedade é explícita de propósito: deixar o comportamento depender da
  * simples presença de uma configuração de SMTP tornaria difícil saber, olhando
  * o projeto, qual caminho está ativo.
+ *
+ * @EnableAsync liga a entrega em segundo plano da CaixaDeSaida. Fica aqui, e
+ * não na classe principal, porque o e-mail é o único uso de @Async no projeto:
+ * quem procurar por que ela existe encontra o motivo ao lado.
  */
 @Configuration
+@EnableAsync
 public class ConfiguracaoDeEmail {
 
     private static final Logger log = LoggerFactory.getLogger(ConfiguracaoDeEmail.class);

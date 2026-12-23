@@ -1,9 +1,7 @@
 package br.com.portaria.inscricao;
 
-import br.com.portaria.email.EnviadorDeEmail;
+import br.com.portaria.email.CaixaDeSaida;
 import br.com.portaria.evento.Evento;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.time.format.DateTimeFormatter;
@@ -15,37 +13,31 @@ import java.time.format.DateTimeFormatter;
  *
  * 1. NÃO participa da transação da inscrição. É chamado depois que a inscrição
  *    já está gravada, nunca dentro dela. Se o envio fosse parte da transação,
- *    um servidor de e-mail lento seguraria a resposta ao participante, e uma
- *    falha no envio desfaria uma inscrição perfeitamente válida.
+ *    uma falha no envio desfaria uma inscrição perfeitamente válida.
  *
- * 2. ENGOLE a falha, registrando no log. A tela de confirmação já mostra o
- *    código, e o participante foi orientado a tirar um print -- o e-mail é
- *    conveniência, não a fonte da verdade. Derrubar a confirmação porque o
- *    SMTP caiu trocaria um problema pequeno por um grande.
+ * 2. NÃO espera a entrega, e uma falha não chega ao participante. A mensagem
+ *    vai para a CaixaDeSaida, que entrega em segundo plano e registra a falha
+ *    no log. A tela de confirmação já mostra o código, e o participante foi
+ *    orientado a tirar um print -- o e-mail é conveniência, não a fonte da
+ *    verdade. Derrubar ou atrasar a confirmação porque o SMTP caiu trocaria um
+ *    problema pequeno por um grande.
  */
 @Component
 public class ComprovanteDeInscricao {
 
-    private static final Logger log = LoggerFactory.getLogger(ComprovanteDeInscricao.class);
-
     private static final DateTimeFormatter DATA =
             DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm");
 
-    private final EnviadorDeEmail enviador;
+    private final CaixaDeSaida caixaDeSaida;
 
-    public ComprovanteDeInscricao(EnviadorDeEmail enviador) {
-        this.enviador = enviador;
+    public ComprovanteDeInscricao(CaixaDeSaida caixaDeSaida) {
+        this.caixaDeSaida = caixaDeSaida;
     }
 
     public void enviar(Inscricao inscricao, Evento evento, String linkDaConfirmacao) {
-        try {
-            enviador.enviar(inscricao.getEmail(),
-                    "Portaria - seu codigo para " + evento.getNome(),
-                    corpo(inscricao, evento, linkDaConfirmacao));
-        } catch (RuntimeException falha) {
-            log.warn("Não foi possível enviar o comprovante da inscrição {} para {}: {}",
-                    inscricao.getCodigo(), inscricao.getEmail(), falha.getMessage());
-        }
+        caixaDeSaida.postar(inscricao.getEmail(),
+                "Portaria - seu codigo para " + evento.getNome(),
+                corpo(inscricao, evento, linkDaConfirmacao));
     }
 
     private String corpo(Inscricao inscricao, Evento evento, String link) {

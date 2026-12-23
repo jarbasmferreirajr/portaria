@@ -312,6 +312,7 @@ sequenceDiagram
     participant Ger as GeradorDeCodigo
     participant BD as Banco
     participant Cmp as ComprovanteDeInscricao
+    participant Cx as CaixaDeSaida
     participant Eml as EnviadorDeEmail
 
     P->>Nav: abre o link público /e/identificador
@@ -331,10 +332,11 @@ sequenceDiagram
     end
 
     Ctr->>Cmp: enviar comprovante, FORA da transação
-    Cmp->>Eml: modo log ou smtp
-    Note over Cmp,Eml: falha aqui vira aviso no log<br/>a inscrição já está salva
+    Cmp->>Cx: postar a mensagem
     Ctr-->>Nav: redirect para /e/identificador/confirmado/CODIGO
     Nav->>P: mostra o código na tela
+    Cx-)Eml: em segundo plano: modo log ou smtp
+    Note over Cx,Eml: falha aqui vira aviso no log<br/>a inscrição já está salva
 ```
 
 **O e-mail sai de dentro da transação de propósito.** Entrega de e-mail depende
@@ -343,6 +345,16 @@ ela estivesse na mesma transação, uma caixa de entrada indisponível desfaria 
 inscrição que já era válida — e a pessoa, de pé no formulário, veria um erro sem
 causa aparente. Fora da transação, a falha vira um aviso no log e o participante
 continua com o código na tela, que é o que de fato o faz entrar no evento.
+
+**E a resposta não espera a entrega.** O comprovante só posta a mensagem na
+`CaixaDeSaida`, que entrega numa linha de execução própria: um SMTP lento não
+atrasa a tela de confirmação. A recuperação de senha e o convite de colaborador
+usam o mesmo caminho, com uma regra a mais: a entrega espera o commit da
+transação que gerou o token, e não acontece se ela for desfeita. Nesses dois
+fluxos, o segundo plano também é questão de segurança. Com o SMTP dentro da
+requisição, pedir a recuperação para um e-mail com conta demorava mais, e dava
+erro 500 quando o servidor de e-mail caía, enquanto um e-mail sem conta
+respondia na hora. Essa diferença bastava para descobrir quem tinha conta.
 
 **A tela é a entrega principal; o e-mail é a cópia.** Por isso o `redirect` leva
 a uma página que mostra o código, e não a uma mensagem do tipo "confira seu

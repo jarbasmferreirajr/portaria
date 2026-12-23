@@ -412,7 +412,7 @@ evento:
 Quem criou o evento é o primeiro organizador, e o evento pode ter quantos
 organizadores a equipe quiser. **Todos os organizadores têm o mesmo poder**, e o
 sistema só não deixa a equipe ficar sem nenhum: o último organizador não pode
-ser removido.
+ser removido nem virar colaborador.
 
 ### 7.2 Incluir na equipe
 
@@ -454,14 +454,19 @@ O quadro só aparece para quem organiza algum outro evento, e a lista mostra
 apenas esses eventos. Não é possível copiar a equipe de um evento que você não
 organiza.
 
-### 7.4 Reenviar e remover
+### 7.4 Trocar o papel, reenviar e remover
 
+- **Tornar organizador** e **Tornar colaborador**, para trocar o papel de quem
+  já está na equipe. A função e a conta continuam as mesmas, e ninguém recebe
+  convite novo.
 - **Reenviar convite**, quando o e-mail não chegou ou o prazo venceu.
 - **Remover**, para tirar a pessoa da equipe. A conta dela continua existindo, e
   as entradas que ela registrou continuam atribuídas a ela.
 
-Um organizador também pode sair da própria equipe, desde que fique outro
-organizador. Ao sair, o evento some da lista dele na mesma hora.
+Um organizador também pode virar colaborador ou sair da própria equipe, desde
+que fique outro organizador. Nos dois casos o sistema pede confirmação. Quem
+vira colaborador perde a administração do evento na mesma hora, mas continua
+com o painel de portaria; quem sai deixa de ver o evento na lista.
 
 O vínculo é **por evento**. Quem trabalhou na edição de março não continua com
 acesso à de setembro, a não ser que esteja na equipe dela também, e isso é

@@ -246,7 +246,7 @@ Se vier `nenhuma resposta`, o passo 1 não funcionou, e não adianta seguir.
 .\mvnw.cmd clean test
 ```
 
-Esperado: `Tests run: 66, Failures: 0, Errors: 0`.
+Esperado: `Tests run: 71, Failures: 0, Errors: 0`.
 
 **4. Subir a aplicação**
 
@@ -887,7 +887,7 @@ ambiente para o PI-II.
 
 O PI-I foi apresentado em 02/12/2026. Entre a nota e a Sprint 1 do PI-II, o
 projeto passou por uma revisão interna, com tudo coberto por testes: a suíte foi
-de 34 para 66.
+de 34 para 71.
 
 **Correções.** O fuso de Brasília virou uma constante única, `Fuso`, usada por
 todo horário do sistema, inclusive dois pontos que tinham ficado sem fuso. Link
@@ -917,6 +917,21 @@ mensagem que aponta a propriedade e lista os valores aceitos, e o modo `smtp`
 sem `spring.mail.host` avisa o que falta, em vez de um genérico "nenhum
 EnviadorDeEmail encontrado".
 
+**A última vaga e o último organizador, sob concorrência.** A inscrição contava
+os inscritos e depois gravava, e duas requisições simultâneas para a última vaga
+passavam juntas: num teste com 12 envios ao mesmo tempo para um evento com 2
+vagas, entraram 11. Agora a inscrição trava o evento (`SELECT ... FOR UPDATE`)
+antes de contar, e as requisições do mesmo evento passam uma de cada vez; o
+mesmo teste aceita exatamente 2. A trava vale também para remover ou rebaixar
+organizadores, que tinham a mesma corrida com a regra de nunca deixar o evento
+sem nenhum. `CapacidadeConcorrenteTest` dispara os pedidos simultâneos contra o
+banco de verdade.
+
+**Trocar o papel na equipe.** Colaborador vira organizador, e o contrário, sem
+remover e incluir de novo: a função, a conta e o convite ficam como estão.
+Rebaixar o único organizador é recusado, e quem rebaixa a si mesmo confirma
+antes, porque perde a administração do evento na hora.
+
 **Copiar equipe.** A equipe de um evento pode ser trazida para outro, com papel
 e função de cada pessoa. A origem precisa ser um evento que quem copia também
 organiza, e essa conferência é do serviço, porque o filtro só protege o evento
@@ -936,9 +951,7 @@ Deliberadamente fora desta entrega. Cada item tem justificativa de domínio, nã
 | **Check-in coletivo** | Caravana chega com 12 pessoas; a fila não pode parar. |
 | **Fila offline** (IndexedDB + código assinado por HMAC) | Encontro acontece em pátio e área rural, onde não há sinal confiável. |
 | **QR code** | Camada sobre o código curto. Exige HTTPS: a câmera do navegador só funciona em contexto seguro. |
-| **Capacidade sob concorrência** | Hoje é *check-then-act*; duas requisições podem disputar a última vaga. |
 | **Limite de pedidos** | Cadastro e recuperação de senha mandam e-mail para o endereço digitado, sem limite. Contas nunca confirmadas não dão acesso a nada, mas as mensagens chegam a quem não pediu. Limitar por origem é trabalho da implantação na AWS. |
-| **Mudar o papel na equipe** | Hoje, promover um colaborador a organizador exige remover e incluir de novo. |
 | **Comprovante conforme o tipo de evento** | Certificado com carga horária (acadêmico), comprovante simples (cultural), nenhum. Variação por polimorfismo, não por condicional. |
 | **Mostrar quem registrou cada entrada** | A coluna `registrado_por` de `check_in` é gravada a cada leitura e nunca exibida. Com vários operadores no portão, é o dado que responde "quem liberou esta pessoa?". |
 | **Retenção de dados / LGPD** | Definir base legal e prazo de descarte dos dados pessoais coletados. |

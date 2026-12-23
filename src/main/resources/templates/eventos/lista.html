@@ -7,48 +7,46 @@
 
 <div class="container" id="conteudo">
     <h1>Eventos</h1>
-    <p class="sub" th:if="${organizador}">
-        Cada evento tem um link público de inscrição e um painel de portaria.
-    </p>
-    <p class="sub" th:unless="${organizador}">
-        Os eventos em que você trabalha. Abra o painel de portaria para registrar as entradas.
+    <p class="sub">
+        Os eventos em que você está na equipe. Nos que você organiza, o nome abre
+        o evento; nos que você colabora, abre direto o painel de portaria.
     </p>
 
-    <div th:class="${organizador} ? 'grade grade-2' : 'grade'">
+    <div th:if="${sucesso}" class="aviso ok" th:text="${sucesso}"></div>
+
+    <div class="grade grade-2">
         <div>
             <div class="cartao">
-                <h2 th:text="${organizador} ? 'Meus eventos' : 'Eventos em que trabalho'">Meus eventos</h2>
+                <h2>Meus eventos</h2>
                 <div class="tabela-rolavel">
-                    <table th:if="${!#lists.isEmpty(eventos)}">
+                    <table th:if="${!#lists.isEmpty(participacoes)}">
                         <thead>
-                        <tr><th>Evento</th><th>Início</th><th th:if="${organizador}">Vagas</th></tr>
+                        <tr><th>Evento</th><th>Início</th><th>Seu papel</th></tr>
                         </thead>
                         <tbody>
-                        <tr th:each="e : ${eventos}">
+                        <tr th:each="p : ${participacoes}">
                             <td>
-                                <a th:if="${organizador}" th:href="@{/eventos/{id}(id=${e.id})}"
-                                   th:text="${e.nome}">Nome</a>
-                                <a th:unless="${organizador}" th:href="@{/eventos/{id}/checkin(id=${e.id})}"
-                                   th:text="${e.nome}" title="Abrir painel de portaria">Nome</a>
-                                <span class="etiqueta" th:if="${e.encerrado}">encerrado</span><br>
-                                <small class="apoio" th:text="${e.local}">Local</small>
+                                <a th:if="${p.organizador}" th:href="@{/eventos/{id}(id=${p.evento.id})}"
+                                   th:text="${p.evento.nome}">Nome</a>
+                                <a th:unless="${p.organizador}" th:href="@{/eventos/{id}/checkin(id=${p.evento.id})}"
+                                   th:text="${p.evento.nome}" title="Abrir painel de portaria">Nome</a>
+                                <span class="etiqueta" th:if="${p.evento.encerrado}">encerrado</span><br>
+                                <small class="apoio" th:text="${p.evento.local}">Local</small>
                             </td>
-                            <td th:text="${#temporals.format(e.inicio, 'dd/MM/yyyy HH:mm')}">data</td>
-                            <td th:if="${organizador}" th:text="${e.capacidade}">0</td>
+                            <td th:text="${#temporals.format(p.evento.inicio, 'dd/MM/yyyy HH:mm')}">data</td>
+                            <td th:text="${p.organizador} ? 'Organizador' : 'Colaborador'">Organizador</td>
                         </tr>
                         </tbody>
                     </table>
                 </div>
-                <p class="vazio" th:if="${#lists.isEmpty(eventos) and organizador}">
-                    Nenhum evento cadastrado ainda. Crie o primeiro ao lado.
-                </p>
-                <p class="vazio" th:if="${#lists.isEmpty(eventos) and !organizador}">
-                    Você ainda não foi incluído em nenhum evento.
+                <p class="vazio" th:if="${#lists.isEmpty(participacoes)}">
+                    Você ainda não está na equipe de nenhum evento. Crie o primeiro ao
+                    lado, ou peça a quem organiza para incluir você.
                 </p>
             </div>
         </div>
 
-        <div th:if="${organizador}">
+        <div>
             <div class="cartao">
                 <h2>Cadastrar Novo Evento</h2>
                 <form th:action="@{/eventos}" th:object="${formulario}" method="post">

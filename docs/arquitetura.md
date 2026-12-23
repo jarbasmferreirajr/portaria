@@ -29,9 +29,9 @@ sequenceDiagram
 
     Op->>Nav: digita o código e confirma
     Nav->>Sec: POST /eventos/ID/checkin
-    Sec->>Sec: sessão válida e papel ORGANIZADOR ou COLABORADOR
+    Sec->>Sec: sessão válida
+    Sec->>BD: esta pessoa está na equipe DESTE evento?
     Sec->>Ctr: libera a requisição
-    Ctr->>Ctr: exigirAcessoAoEvento — trabalha NESTE evento?
     Ctr->>Srv: registrarPorCodigo
     Srv->>Srv: normalizar para maiúsculas, sem espaços nem hifens
     Srv->>BD: busca a inscrição pelo código
@@ -62,13 +62,17 @@ sequenceDiagram
 
 **Quatro pontos deste diagrama costumam virar pergunta de banca.**
 
-**A autorização acontece em duas alturas, e precisa das duas.** A cadeia de
-filtros do Spring Security confere o *papel* — só ORGANIZADOR ou COLABORADOR
-chegam ao controlador. Mas papel não diz em *qual* evento a pessoa trabalha, e
-essa informação está no banco. Por isso o `exigirAcessoAoEvento` consulta o
-vínculo antes de qualquer coisa. Sem ele, um colaborador trocaria o número na
-URL e abriria o painel de outro evento — que é a falha mais comum em sistemas
-com controle de acesso só por papel.
+**A autorização é por evento, e acontece antes do controlador.** Uma conta,
+sozinha, não dá acesso a evento nenhum: o papel de cada pessoa, organizador ou
+colaborador, é da equipe de cada evento. A cadeia de filtros do Spring Security
+lê o id da URL e pergunta à equipe daquele evento se a pessoa está nela, por
+meio de `AcessoAosEventos`. A portaria aceita qualquer membro da equipe; o
+resto de `/eventos/{id}` aceita só organizador. Sem isso, qualquer pessoa
+autenticada trocaria o número na URL e abriria o evento de outra equipe, que é
+a falha mais comum em sistemas com controle de acesso só por papel. Até a
+versão do PI-I, a checagem do vínculo ficava no controlador da portaria;
+decidida no filtro, num lugar só, ela cobre também as rotas que ainda não
+existem.
 
 **A idempotência tem duas camadas, e a segunda é a que importa.** A consulta
 prévia (`inscrição já tem presença?`) resolve o caso comum e dá uma resposta
@@ -103,8 +107,8 @@ carregam regra de negócio — não são detalhe de implementação.
 erDiagram
     EVENTO ||--o{ INSCRICAO : recebe
     INSCRICAO ||--o| CHECK_IN : "gera no máximo um"
-    EVENTO ||--o{ COLABORADOR_EVENTO : tem
-    USUARIO ||--o{ COLABORADOR_EVENTO : "atua em"
+    EVENTO ||--o{ MEMBRO_EQUIPE : "tem na equipe"
+    USUARIO ||--o{ MEMBRO_EQUIPE : "atua em"
     USUARIO ||--o{ TOKEN_RECUPERACAO_SENHA : solicita
 
     EVENTO {
@@ -143,7 +147,6 @@ erDiagram
         varchar nome
         varchar email UK "identificador de login"
         varchar senha_hash "BCrypt"
-        varchar papel "ORGANIZADOR ou COLABORADOR"
         boolean ativo
         boolean acesso_definido "falso até a pessoa criar a senha"
         varchar telefone
@@ -152,11 +155,12 @@ erDiagram
         timestamp criado_em
     }
 
-    COLABORADOR_EVENTO {
+    MEMBRO_EQUIPE {
         bigint id PK
         bigint evento_id FK "UK composta com usuario_id"
         bigint usuario_id FK
-        varchar funcao "portaria, kit, apoio — texto livre"
+        varchar papel "ORGANIZADOR ou COLABORADOR, neste evento"
+        varchar funcao "portaria, kit, financeiro: texto livre"
         timestamp criado_em
     }
 
@@ -182,8 +186,11 @@ permite ao operador digitar só o código, sem antes escolher o evento numa list
 `UNIQUE (evento_id, email)` impede a mesma pessoa de se inscrever duas vezes no
 mesmo evento, e permite que se inscreva em outros.
 
-`UNIQUE (evento_id, usuario_id)` em `colaborador_evento` diz que o vínculo é por
-evento: quem trabalhou na edição de março não continua com acesso à de setembro.
+`UNIQUE (evento_id, usuario_id)` em `membro_equipe` diz que o papel é por
+evento: quem trabalhou na edição de março não continua com acesso à de
+setembro, e a mesma pessoa pode organizar um evento e colaborar em outro. Até a
+V7, o papel ficava na conta, e todo organizador administrava todos os eventos;
+a V8 levou o papel para a equipe de cada evento.
 
 E duas colunas guardam decisões de segurança. `token_hash` guarda o SHA-256 do
 token, nunca o token em claro — se o banco vazar, os links de recuperação não
@@ -203,7 +210,7 @@ flowchart TD
     subgraph pac_evento [evento]
         evt[Evento<br/>ServicoDeEventos]
         ci([ContagemDeInscritos<br/>interface])
-        ec([EventosDoColaborador<br/>interface])
+        ec([EquipesDosEventos<br/>interface])
     end
 
     conf[configuracao<br/>segurança, dados iniciais]
@@ -214,7 +221,6 @@ flowchart TD
 
     chk --> ins
     chk --> evt
-    chk --> usr
     ins --> evt
     usr --> evt
     conf --> usr
@@ -228,16 +234,16 @@ flowchart TD
 ```
 
 **O pacote `evento` não aponta para ninguém, e isso foi construído.** Ele
-precisa saber quantas pessoas se inscreveram e em que eventos um colaborador
-trabalha — duas informações que vivem em `inscricao` e `usuario`. O caminho
+precisa saber quantas pessoas se inscreveram e quem está na equipe de cada
+evento — duas informações que vivem em `inscricao` e `usuario`. O caminho
 ingênuo seria `evento` importar os dois, e aí surgiria o ciclo
 `inscricao → evento → inscricao`.
 
 A saída é inversão de dependência: **a interface é declarada no pacote que
 precisa da informação**, não no que a produz. `ContagemDeInscritos` e
-`EventosDoColaborador` moram em `evento`; quem as implementa são
+`EquipesDosEventos` moram em `evento`; quem as implementa são
 `ContagemDeInscritosPorRepositorio`, em `inscricao`, e
-`EventosDoColaboradorPorRepositorio`, em `usuario`. As setas de implementação
+`EquipesPorRepositorio`, em `usuario`. As setas de implementação
 apontam para dentro de `evento`, e o ciclo não existe.
 
 **O pacote `email` é folha de propósito.** Ele nasceu dentro de `usuario`, onde
@@ -348,7 +354,7 @@ continua com o código na tela, que é o que de fato o faz entrar no evento.
 
 **E a resposta não espera a entrega.** O comprovante só posta a mensagem na
 `CaixaDeSaida`, que entrega numa linha de execução própria: um SMTP lento não
-atrasa a tela de confirmação. A recuperação de senha e o convite de colaborador
+atrasa a tela de confirmação. A recuperação de senha e o convite para a equipe
 usam o mesmo caminho, com uma regra a mais: a entrega espera o commit da
 transação que gerou o token, e não acontece se ela for desfeita. Nesses dois
 fluxos, o segundo plano também é questão de segurança. Com o SMTP dentro da

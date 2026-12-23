@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
-<head th:replace="~{layout :: cabecalho('Colaboradores')}"></head>
+<head th:replace="~{layout :: cabecalho('Equipe')}"></head>
 <body>
 
 <header th:replace="~{layout :: topo}"></header>
@@ -9,7 +9,7 @@
 
     <a class="voltar" th:href="@{/eventos/{id}(id=${evento.id})}">Voltar ao evento</a>
 
-    <h1>Colaboradores</h1>
+    <h1>Equipe de organização</h1>
     <p class="sub" th:text="${evento.nome}">Evento</p>
 
     <div th:if="${erroFlash}" class="aviso" th:text="${erroFlash}"></div>
@@ -18,28 +18,29 @@
     <div class="grade grade-2">
 
         <div class="cartao">
-            <h2>Equipe do evento</h2>
+            <h2>Quem trabalha neste evento</h2>
 
             <!-- Lista, não tabela. A equipe não é dado que se compare coluna a
                  coluna: é uma pessoa por linha com uma ação ao lado. Como
                  tabela, a largura da célula espremia nome e função em duas e
                  três linhas no celular, e a caixa de confirmação não cabia
                  dentro da coluna -- saía por cima do cartão vizinho. -->
-            <ul class="lista-pessoas" th:if="${!#lists.isEmpty(colaboradores)}">
-                <li class="pessoa" th:each="c : ${colaboradores}">
+            <ul class="lista-pessoas" th:if="${!#lists.isEmpty(membros)}">
+                <li class="pessoa" th:each="m : ${membros}">
 
                     <div class="pessoa-dados">
-                        <span class="pessoa-nome" th:text="${c.usuario.nome}">Nome</span>
-                        <span class="etiqueta" th:unless="${c.usuario.acessoDefinido}">convite pendente</span>
-                        <span class="apoio" th:text="${c.usuario.email}">email</span>
+                        <span class="pessoa-nome" th:text="${m.usuario.nome}">Nome</span>
+                        <span class="etiqueta" th:text="${m.organizador} ? 'organizador' : 'colaborador'">colaborador</span>
+                        <span class="etiqueta" th:unless="${m.usuario.acessoDefinido}">convite pendente</span>
+                        <span class="apoio" th:text="${m.usuario.email}">email</span>
                     </div>
 
-                    <div class="pessoa-funcao" th:text="${c.funcao} ?: 'Sem função definida'">Função</div>
+                    <div class="pessoa-funcao" th:text="${m.funcao} ?: 'Sem função definida'">Função</div>
 
                     <div class="pessoa-acoes">
 
-                        <form th:unless="${c.usuario.acessoDefinido}"
-                              th:action="@{/eventos/{e}/colaboradores/{c}/reenviar-convite(e=${evento.id},c=${c.id})}"
+                        <form th:unless="${m.usuario.acessoDefinido}"
+                              th:action="@{/eventos/{e}/equipe/{m}/reenviar-convite(e=${evento.id},m=${m.id})}"
                               method="post" class="forma-inline">
                             <button type="submit" class="botao-secundario botao-mini">Reenviar convite</button>
                         </form>
@@ -50,12 +51,16 @@
                         <details class="confirmar">
                             <summary>Remover</summary>
                             <div class="confirmar-caixa">
-                                <p>
-                                    Remover <strong th:text="${c.usuario.nome}">Nome</strong> deste evento?
-                                    A conta e os check-ins registrados por ela permanecem.
+                                <p th:if="${usuarioAutenticado != null and m.usuario.id == usuarioAutenticado.id}">
+                                    Sair da equipe deste evento? Você deixa de ter acesso a ele
+                                    no mesmo instante.
+                                </p>
+                                <p th:unless="${usuarioAutenticado != null and m.usuario.id == usuarioAutenticado.id}">
+                                    Remover <strong th:text="${m.usuario.nome}">Nome</strong> da equipe?
+                                    A conta e os check-ins registrados por essa pessoa permanecem.
                                 </p>
                                 <div class="confirmar-acoes">
-                                    <form th:action="@{/eventos/{e}/colaboradores/{c}/remover(e=${evento.id},c=${c.id})}"
+                                    <form th:action="@{/eventos/{e}/equipe/{m}/remover(e=${evento.id},m=${m.id})}"
                                           method="post" class="forma-inline">
                                         <button type="submit" class="perigo">Sim, remover</button>
                                     </form>
@@ -67,18 +72,14 @@
                     </div>
                 </li>
             </ul>
-
-            <p class="vazio" th:if="${#lists.isEmpty(colaboradores)}">
-                Ninguém na equipe ainda. Inclua quem vai trabalhar na portaria.
-            </p>
         </div>
 
         <div class="cartao">
-            <h2>Incluir colaborador</h2>
+            <h2>Incluir na equipe</h2>
 
             <div class="aviso" th:if="${erroInclusao}" th:text="${erroInclusao}"></div>
 
-            <form th:action="@{/eventos/{id}/colaboradores(id=${evento.id})}"
+            <form th:action="@{/eventos/{id}/equipe(id=${evento.id})}"
                   th:object="${formulario}" method="post">
                 <div class="campo">
                     <label for="nome">Nome</label>
@@ -88,19 +89,28 @@
                 <div class="campo">
                     <label for="email">E-mail</label>
                     <input type="email" id="email" th:field="*{email}"
-                           placeholder="colaborador@exemplo.com">
+                           placeholder="pessoa@exemplo.com">
                     <div class="erro-campo" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
+                </div>
+                <div class="campo">
+                    <label for="papel">Papel</label>
+                    <select id="papel" th:field="*{papel}">
+                        <option value="COLABORADOR">Colaborador: trabalha na portaria</option>
+                        <option value="ORGANIZADOR">Organizador: administra o evento e a equipe</option>
+                    </select>
+                    <div class="erro-campo" th:if="${#fields.hasErrors('papel')}" th:errors="*{papel}"></div>
                 </div>
                 <div class="campo">
                     <label for="funcao">Função (opcional)</label>
                     <input type="text" id="funcao" th:field="*{funcao}"
-                           placeholder="Portaria, entrega de kit, apoio">
+                           placeholder="Portaria, entrega de kit, financeiro">
                 </div>
                 <button type="submit">Enviar convite</button>
                 <p class="dica">
-                    A pessoa recebe um link para definir a própria senha. Cada colaborador
-                    tem conta própria — é assim que o sistema registra quem liberou a
-                    entrada de cada participante.
+                    Quem ainda não tem conta recebe um link para definir a própria senha.
+                    Cada pessoa da equipe tem conta própria: é assim que o sistema
+                    registra quem liberou a entrada de cada participante. Todos os
+                    organizadores têm o mesmo poder, e o evento nunca fica sem nenhum.
                 </p>
             </form>
         </div>

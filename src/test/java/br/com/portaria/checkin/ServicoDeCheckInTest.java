@@ -4,6 +4,7 @@ import br.com.portaria.evento.Evento;
 import br.com.portaria.evento.ServicoDeEventos;
 import br.com.portaria.inscricao.Inscricao;
 import br.com.portaria.inscricao.ServicoDeInscricoes;
+import br.com.portaria.usuario.ServicoDeUsuarios;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -34,6 +35,7 @@ class ServicoDeCheckInTest {
     @Autowired private ServicoDeInscricoes inscricoes;
     @Autowired private ServicoDeCheckIn servicoDeCheckIn;
     @Autowired private RepositorioDeCheckIns checkIns;
+    @Autowired private ServicoDeUsuarios usuarios;
 
     private Inscricao inscricao;
     private Long eventoId;
@@ -41,8 +43,12 @@ class ServicoDeCheckInTest {
     @BeforeEach
     void prepararCenario() {
         checkIns.deleteAll();
+        // Todo evento nasce com um organizador, e ele precisa ter conta.
+        String organizador = "organiza+" + System.nanoTime() + "@exemplo.com";
+        usuarios.criar("Organizador de Teste", organizador, "senha-de-teste-123");
         Evento evento = eventos.criar("Evento de Teste " + System.nanoTime(), null, "Pátio",
-                LocalDateTime.now().plusDays(1), LocalDateTime.now().plusDays(1).plusHours(6), 100);
+                LocalDateTime.now().plusDays(1), LocalDateTime.now().plusDays(1).plusHours(6), 100,
+                organizador);
         eventoId = evento.getId();
         inscricao = inscricoes.inscrever(evento, "Fulano de Tal",
                 "fulano+" + System.nanoTime() + "@exemplo.com", null, null, "Gaspar");

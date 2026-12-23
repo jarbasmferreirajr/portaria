@@ -32,6 +32,9 @@ import java.util.stream.Collectors;
 
 /**
  * Área do organizador: listar, criar e acompanhar eventos.
+ *
+ * Nenhuma checagem de acesso nas rotas com id: só organizador do evento chega
+ * a elas, e quem garante isso é a cadeia de filtros (ver ConfiguracaoSeguranca).
  */
 @Controller
 @RequestMapping("/eventos")
@@ -40,15 +43,14 @@ public class ControladorDeEventos {
     private final ServicoDeEventos eventos;
     private final ServicoDeInscricoes inscricoes;
     private final RepositorioDeCheckIns checkIns;
-    private final EventosDoColaborador eventosDoColaborador;
+    private final EquipesDosEventos equipes;
 
     public ControladorDeEventos(ServicoDeEventos eventos, ServicoDeInscricoes inscricoes,
-                                RepositorioDeCheckIns checkIns,
-                                EventosDoColaborador eventosDoColaborador) {
+                                RepositorioDeCheckIns checkIns, EquipesDosEventos equipes) {
         this.eventos = eventos;
         this.inscricoes = inscricoes;
         this.checkIns = checkIns;
-        this.eventosDoColaborador = eventosDoColaborador;
+        this.equipes = equipes;
     }
 
     /** Dados do formulário de evento -- serve tanto para criar quanto para editar. */
@@ -91,38 +93,30 @@ public class ControladorDeEventos {
     }
 
     /**
-     * A mesma rota serve os dois papéis, com conteúdos diferentes: o organizador
-     * vê todos os eventos e o formulário de cadastro; o colaborador vê apenas
-     * aqueles em que trabalha, e nada mais.
+     * Os eventos em que a pessoa está na equipe, cada um com o papel dela ali:
+     * o nome leva ao painel do evento para quem organiza, e direto à portaria
+     * para quem colabora. Evento de outra equipe não aparece.
      */
     @GetMapping
     public String listar(Authentication autenticado, Model modelo) {
-        boolean organizador = autenticado.getAuthorities().stream()
-                .anyMatch(papel -> "ROLE_ORGANIZADOR".equals(papel.getAuthority()));
-
-        modelo.addAttribute("organizador", organizador);
-        modelo.addAttribute("eventos", organizador
-                ? eventos.listar()
-                : eventosDoColaborador.listarPara(autenticado.getName()));
-
+        modelo.addAttribute("participacoes", equipes.participacoesDe(autenticado.getName()));
         if (!modelo.containsAttribute("formulario")) {
             modelo.addAttribute("formulario", new FormularioDeEvento());
         }
         return "eventos/lista";
     }
 
+    /** Qualquer conta cria evento, e quem cria é o primeiro organizador dele. */
     @PostMapping
     public String criar(@ModelAttribute("formulario") @Valid FormularioDeEvento formulario,
-                        BindingResult erros, Model modelo) {
+                        BindingResult erros, Authentication autenticado, Model modelo) {
         if (erros.hasErrors()) {
-            // Só organizador chega a este POST; a rota garante isso.
-            modelo.addAttribute("organizador", true);
-            modelo.addAttribute("eventos", eventos.listar());
+            modelo.addAttribute("participacoes", equipes.participacoesDe(autenticado.getName()));
             return "eventos/lista";
         }
         Evento criado = eventos.criar(formulario.getNome(), formulario.getDescricao(),
                 formulario.getLocal(), formulario.getInicio(), formulario.getFim(),
-                formulario.getCapacidade());
+                formulario.getCapacidade(), autenticado.getName());
         return "redirect:/eventos/" + criado.getId();
     }
 

@@ -6,7 +6,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.text.Normalizer;
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.Locale;
 
 /**
@@ -17,10 +16,13 @@ public class ServicoDeEventos {
 
     private final RepositorioDeEventos eventos;
     private final ContagemDeInscritos inscritos;
+    private final EquipesDosEventos equipes;
 
-    public ServicoDeEventos(RepositorioDeEventos eventos, ContagemDeInscritos inscritos) {
+    public ServicoDeEventos(RepositorioDeEventos eventos, ContagemDeInscritos inscritos,
+                            EquipesDosEventos equipes) {
         this.eventos = eventos;
         this.inscritos = inscritos;
+        this.equipes = equipes;
     }
 
     /** Alteração recusada por uma regra de negócio, não por falha técnica. */
@@ -28,11 +30,6 @@ public class ServicoDeEventos {
         public AlteracaoRecusada(String mensagem) {
             super(mensagem);
         }
-    }
-
-    @Transactional(readOnly = true)
-    public List<Evento> listar() {
-        return eventos.findAll();
     }
 
     @Transactional(readOnly = true)
@@ -47,11 +44,20 @@ public class ServicoDeEventos {
                 .orElseThrow(() -> new NaoEncontrado("Evento não encontrado: " + identificador));
     }
 
+    /**
+     * Cria o evento e põe quem criou como o primeiro organizador da equipe.
+     *
+     * As duas gravações estão na mesma transação de propósito: não existe
+     * evento sem organizador. Um evento assim não apareceria para ninguém, e
+     * nenhuma conta conseguiria editá-lo ou montar a equipe dele.
+     */
     @Transactional
     public Evento criar(String nome, String descricao, String local, LocalDateTime inicio,
-                        LocalDateTime fim, Integer capacidade) {
+                        LocalDateTime fim, Integer capacidade, String emailDoOrganizador) {
         String identificador = gerarIdentificadorUnico(nome);
-        return eventos.save(new Evento(nome, descricao, local, inicio, fim, capacidade, identificador));
+        Evento criado = eventos.save(new Evento(nome, descricao, local, inicio, fim, capacidade, identificador));
+        equipes.fundar(criado, emailDoOrganizador);
+        return criado;
     }
 
     /**

@@ -61,7 +61,7 @@
 
     <div class="acoes-secundarias">
         <a th:href="@{/eventos/{id}/editar(id=${evento.id})}">Editar evento</a>
-        <a th:href="@{/eventos/{id}/colaboradores(id=${evento.id})}">Colaboradores</a>
+        <a th:href="@{/eventos/{id}/equipe(id=${evento.id})}">Equipe</a>
 
         <form th:unless="${evento.encerrado}" th:action="@{/eventos/{id}/encerrar(id=${evento.id})}"
               method="post">

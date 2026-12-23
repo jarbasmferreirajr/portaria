@@ -5,7 +5,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -17,13 +16,15 @@ class ServicoDeEventosTest {
 
     private RepositorioDeEventos repositorio;
     private ContagemDeInscritos inscritos;
+    private EquipesDosEventos equipes;
     private ServicoDeEventos servico;
 
     @BeforeEach
     void preparar() {
         repositorio = mock(RepositorioDeEventos.class);
         inscritos = mock(ContagemDeInscritos.class);
-        servico = new ServicoDeEventos(repositorio, inscritos);
+        equipes = mock(EquipesDosEventos.class);
+        servico = new ServicoDeEventos(repositorio, inscritos, equipes);
     }
 
     @Test
@@ -32,11 +33,13 @@ class ServicoDeEventosTest {
         when(repositorio.save(any(Evento.class))).thenAnswer(invocacao -> invocacao.getArgument(0));
 
         Evento resultado = servico.criar("Encontro de Motos!", "Descricao", "Praca",
-                LocalDateTime.now(), LocalDateTime.now().plusHours(2), 50);
+                LocalDateTime.now(), LocalDateTime.now().plusHours(2), 50, "lider@motoclube.com");
 
         assertThat(resultado.getIdentificadorPublico()).isEqualTo("encontro-de-motos");
         assertThat(resultado.getNome()).isEqualTo("Encontro de Motos!");
         verify(repositorio).save(any(Evento.class));
+        // Quem cria é o primeiro organizador: não existe evento sem equipe.
+        verify(equipes).fundar(resultado, "lider@motoclube.com");
     }
 
     @Test
@@ -45,19 +48,18 @@ class ServicoDeEventosTest {
         when(repositorio.existsByIdentificadorPublico("evento-2")).thenReturn(false);
         when(repositorio.save(any(Evento.class))).thenAnswer(invocacao -> invocacao.getArgument(0));
 
-        Evento resultado = servico.criar("!!!", null, "Local", LocalDateTime.now(), null, 10);
+        Evento resultado = servico.criar("!!!", null, "Local", LocalDateTime.now(), null, 10,
+                "lider@motoclube.com");
 
         assertThat(resultado.getIdentificadorPublico()).isEqualTo("evento-2");
     }
 
     @Test
-    void listaEBuscaEventosDelegandoAoRepositorio() {
+    void buscaEventosDelegandoAoRepositorio() {
         Evento evento = mock(Evento.class);
-        when(repositorio.findAll()).thenReturn(List.of(evento));
         when(repositorio.findById(7L)).thenReturn(Optional.of(evento));
         when(repositorio.findByIdentificadorPublico("evento")).thenReturn(Optional.of(evento));
 
-        assertThat(servico.listar()).containsExactly(evento);
         assertThat(servico.porId(7L)).isSameAs(evento);
         assertThat(servico.porIdentificadorPublico("evento")).isSameAs(evento);
     }

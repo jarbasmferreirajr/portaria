@@ -29,12 +29,12 @@ public class ServicoDeUsuarios {
     }
 
     @Transactional
-    public Usuario criar(String nome, String email, String senha, String papel) {
+    public Usuario criar(String nome, String email, String senha) {
         String normalizado = Usuario.normalizarEmail(email);
         if (usuarios.existsByEmail(normalizado)) {
             throw new OperacaoRecusada("Já existe uma conta com este e-mail.");
         }
-        return usuarios.save(new Usuario(nome, normalizado, codificador.encode(senha), papel));
+        return usuarios.save(new Usuario(nome, normalizado, codificador.encode(senha)));
     }
 
     /**
@@ -42,8 +42,8 @@ public class ServicoDeUsuarios {
      * quando a própria pessoa definir a senha pelo link do convite.
      */
     @Transactional
-    public Usuario criarAguardandoConvite(String nome, String email, String papel) {
-        Usuario criado = criar(nome, email, senhaProvisoria(), papel);
+    public Usuario criarAguardandoConvite(String nome, String email) {
+        Usuario criado = criar(nome, email, senhaProvisoria());
         criado.aguardarDefinicaoDeAcesso();
         return usuarios.save(criado);
     }

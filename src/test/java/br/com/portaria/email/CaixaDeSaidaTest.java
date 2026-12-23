@@ -2,7 +2,6 @@ package br.com.portaria.email;
 
 import br.com.portaria.usuario.ServicoDeRecuperacaoDeSenha;
 import br.com.portaria.usuario.ServicoDeUsuarios;
-import br.com.portaria.usuario.Usuario;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -74,7 +73,7 @@ class CaixaDeSaidaTest {
     @DisplayName("SMTP fora do ar não vira erro para quem pediu a recuperação")
     void falhaDoSmtpNaoChegaAQuemPediu() {
         String email = "conta+" + System.nanoTime() + "@exemplo.com";
-        usuarios.criar("Conta de Teste", email, "senha-de-teste-123", Usuario.PAPEL_ORGANIZADOR);
+        usuarios.criar("Conta de Teste", email, "senha-de-teste-123");
         doThrow(new IllegalStateException("SMTP indisponível"))
                 .when(enviador).enviar(anyString(), anyString(), anyString());
 

@@ -7,7 +7,6 @@ import br.com.portaria.evento.ServicoDeEventos;
 import br.com.portaria.inscricao.ServicoDeInscricoes;
 import br.com.portaria.usuario.RepositorioDeUsuarios;
 import br.com.portaria.usuario.ServicoDeUsuarios;
-import br.com.portaria.usuario.Usuario;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -56,15 +55,17 @@ public class DadosIniciais implements CommandLineRunner {
         if (repositorioDeUsuarios.count() > 0) {
             return;
         }
-        usuarios.criar("Administrador", EMAIL_ADMINISTRADOR, SENHA_ADMINISTRADOR,
-                Usuario.PAPEL_ORGANIZADOR);
+        usuarios.criar("Administrador", EMAIL_ADMINISTRADOR, SENHA_ADMINISTRADOR);
     }
 
     @Override
     public void run(String... argumentos) {
         semearAdministrador();
 
-        if (repositorioDeEventos.count() > 0) {
+        // O evento de demonstração precisa de organizador, e ele é o
+        // administrador. Num banco em que essa conta mudou de e-mail, ou nunca
+        // existiu, a demonstração simplesmente não é semeada.
+        if (repositorioDeEventos.count() > 0 || !repositorioDeUsuarios.existsByEmail(EMAIL_ADMINISTRADOR)) {
             return;
         }
 
@@ -76,7 +77,8 @@ public class DadosIniciais implements CommandLineRunner {
                 "Parque de Eventos — Gaspar/SC",
                 sabado,
                 sabado.plusHours(14),
-                300
+                300,
+                EMAIL_ADMINISTRADOR
         );
 
         inscricoes.inscrever(encontro, "Ana Paula Vieira", "ana.vieira@exemplo.com",

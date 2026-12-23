@@ -35,7 +35,7 @@ class ServicoDeUsuariosTest {
     }
 
     private Usuario usuarioSalvo(String email, String senha) {
-        return new Usuario("Fulano", email, codificador.encode(senha), Usuario.PAPEL_ORGANIZADOR);
+        return new Usuario("Fulano", email, codificador.encode(senha));
     }
 
     @Test
@@ -43,8 +43,7 @@ class ServicoDeUsuariosTest {
     void criaNormalizandoEmailEHashandoSenha() {
         when(repositorio.existsByEmail("jarbas@exemplo.com")).thenReturn(false);
 
-        Usuario criado = servico.criar("Jarbas", "  Jarbas@Exemplo.COM ", "segredo123",
-                Usuario.PAPEL_ORGANIZADOR);
+        Usuario criado = servico.criar("Jarbas", "  Jarbas@Exemplo.COM ", "segredo123");
 
         assertThat(criado.getEmail()).isEqualTo("jarbas@exemplo.com");
         assertThat(criado.getSenhaHash()).isNotEqualTo("segredo123");
@@ -57,8 +56,7 @@ class ServicoDeUsuariosTest {
     void recusaEmailJaCadastrado() {
         when(repositorio.existsByEmail("jarbas@exemplo.com")).thenReturn(true);
 
-        assertThatThrownBy(() -> servico.criar("Jarbas", "JARBAS@exemplo.com", "segredo123",
-                Usuario.PAPEL_ORGANIZADOR))
+        assertThatThrownBy(() -> servico.criar("Jarbas", "JARBAS@exemplo.com", "segredo123"))
                 .isInstanceOf(ServicoDeUsuarios.OperacaoRecusada.class)
                 .hasMessageContaining("Já existe uma conta");
 

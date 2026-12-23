@@ -14,13 +14,10 @@
     <div class="grade grade-2">
 
         <div class="cartao">
-            <h2 th:text="${usuario.papel == 'ORGANIZADOR'} ? 'Dados do organizador' : 'Seus dados'">Seus dados</h2>
-            <p class="sub compacta" th:if="${usuario.papel == 'ORGANIZADOR'}">
+            <h2>Seus dados</h2>
+            <p class="sub compacta">
                 Nome e e-mail são obrigatórios. O restante é contato para quem
-                tiver dúvida sobre o evento.
-            </p>
-            <p class="sub compacta" th:unless="${usuario.papel == 'ORGANIZADOR'}">
-                Nome e e-mail são obrigatórios.
+                tiver dúvida sobre os eventos que você organiza.
             </p>
 
             <div class="aviso" th:if="${erroDados}" th:text="${erroDados}"></div>
@@ -104,7 +101,6 @@
         <div class="tabela-rolavel">
             <table>
                 <tbody>
-                <tr><th>Papel</th><td th:text="${usuario.papel}">ORGANIZADOR</td></tr>
                 <tr><th>Criada em</th>
                     <td th:text="${#temporals.format(usuario.criadoEm, 'dd/MM/yyyy ''às'' HH:mm')}">data</td></tr>
                 </tbody>

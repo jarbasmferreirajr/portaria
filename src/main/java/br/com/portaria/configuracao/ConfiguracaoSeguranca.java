@@ -3,6 +3,7 @@ package br.com.portaria.configuracao;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -40,6 +41,7 @@ public class ConfiguracaoSeguranca {
     @Bean
     public SecurityFilterChain cadeiaDeFiltros(
             HttpSecurity http,
+            AcessoAosEventos acesso,
             @Value("${spring.h2.console.enabled:false}") boolean consoleH2Ativo) throws Exception {
 
         // Substitui AntPathRequestMatcher, removido no Spring Security 7.
@@ -65,21 +67,26 @@ public class ConfiguracaoSeguranca {
                     rotas.requestMatchers(caminho.matcher("/h2-console/**")).permitAll();
                 }
 
-                // A lista de eventos atende os dois papéis, com conteúdos
-                // diferentes: o organizador vê todos, porque evento não tem
-                // dono e todo organizador administra todos; o colaborador vê
-                // apenas aqueles em que trabalha.
+                // A lista de eventos e a criação servem a qualquer conta: cada
+                // pessoa vê só os eventos em que está na equipe, e quem cria
+                // um evento vira o primeiro organizador dele.
                 rotas.requestMatchers(caminho.matcher("/eventos")).authenticated();
 
-                // O painel de portaria é o que o colaborador vem fazer aqui.
-                // A regra de ROTA garante o papel; a de EVENTO -- se esta pessoa
-                // trabalha NESTE evento -- é verificada no controlador, porque
-                // depende de consultar o vínculo no banco.
-                rotas.requestMatchers(caminho.matcher("/eventos/*/checkin/**"))
-                        .hasAnyRole("ORGANIZADOR", "COLABORADOR");
+                // Daqui para baixo, o acesso depende do evento da URL, e é
+                // decidido AQUI, num lugar só, e não em cada controlador. Uma
+                // rota nova debaixo de /eventos/{id} já nasce protegida.
+                //
+                // O painel de portaria é para toda a equipe do evento. A ordem
+                // importa: esta regra precisa vir antes da seguinte, que
+                // também casaria com /eventos/{id}/checkin.
+                rotas.requestMatchers(caminho.matcher("/eventos/{id}/checkin/**"))
+                        .access((autenticacao, contexto) -> new AuthorizationDecision(
+                                acesso.podeOperar(autenticacao.get(), contexto.getVariables().get("id"))));
 
-                // Todo o resto da área de eventos é administração.
-                rotas.requestMatchers(caminho.matcher("/eventos/**")).hasRole("ORGANIZADOR");
+                // Todo o resto do evento é administração: só organizador dele.
+                rotas.requestMatchers(caminho.matcher("/eventos/{id}/**"))
+                        .access((autenticacao, contexto) -> new AuthorizationDecision(
+                                acesso.podeAdministrar(autenticacao.get(), contexto.getVariables().get("id"))));
 
                 rotas.anyRequest().authenticated();
             })

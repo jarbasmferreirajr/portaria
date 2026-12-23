@@ -47,7 +47,7 @@ class ServicoDeRecuperacaoDeSenhaTest {
         caixaDeSaida = mock(CaixaDeSaida.class);
         servico = new ServicoDeRecuperacaoDeSenha(usuarios, tokens, servicoDeUsuarios, caixaDeSaida);
 
-        usuario = new Usuario("Jarbas", "jarbas@exemplo.com", "hash-antigo", Usuario.PAPEL_ORGANIZADOR);
+        usuario = new Usuario("Jarbas", "jarbas@exemplo.com", "hash-antigo");
         when(tokens.save(any(TokenDeRecuperacao.class))).thenAnswer(c -> c.getArgument(0));
     }
 

@@ -44,7 +44,7 @@ public class ServicoDeRecuperacaoDeSenha {
     private static final Duration VALIDADE = Duration.ofMinutes(30);
 
     /**
-     * O convite de colaborador vale mais tempo que a recuperação de senha.
+     * O convite para a equipe vale mais tempo que a recuperação de senha.
      * Quem pede recuperação está na frente do computador agora; quem é
      * convidado pode só abrir o e-mail no fim de semana.
      */
@@ -112,13 +112,13 @@ public class ServicoDeRecuperacaoDeSenha {
      * as mesmas quatro decisões de segurança e manter as duas em sincronia.
      */
     @Transactional
-    public void convidar(Usuario usuario, String nomeDoEvento, String urlBase) {
+    public void convidar(Usuario usuario, String nomeDoEvento, boolean organizador, String urlBase) {
         tokens.findByUsuarioIdAndUsadoEmIsNull(usuario.getId())
                 .forEach(TokenDeRecuperacao::invalidar);
 
         String link = urlBase + "/redefinir-senha?token=" + gerarToken(usuario, VALIDADE_DO_CONVITE);
-        caixaDeSaida.postar(usuario.getEmail(), "Portaria - convite para colaborar",
-                corpoDoConvite(usuario, nomeDoEvento, link));
+        caixaDeSaida.postar(usuario.getEmail(), "Portaria - convite para a equipe do evento",
+                corpoDoConvite(usuario, nomeDoEvento, organizador, link));
     }
 
     private String gerarToken(Usuario usuario, Duration validade) {
@@ -182,21 +182,26 @@ public class ServicoDeRecuperacaoDeSenha {
                """.formatted(usuario.getNome(), link, VALIDADE.toMinutes());
     }
 
-    private String corpoDoConvite(Usuario usuario, String nomeDoEvento, String link) {
+    private String corpoDoConvite(Usuario usuario, String nomeDoEvento, boolean organizador,
+                                  String link) {
+        String papel = organizador
+                ? "organizador, e pode editar o evento, acompanhar as inscrições e montar a equipe"
+                : "colaborador, e vai trabalhar na portaria registrando a entrada dos participantes";
         return """
                Olá, %s.
 
-               Você foi incluído como colaborador do evento "%s" no Portaria,
-               o sistema que controla a entrada dos participantes.
+               Você foi incluído na equipe de organização do evento "%s" no
+               Portaria, o sistema que controla a entrada dos participantes.
+               Seu papel é de %s.
 
-               Para criar sua senha e acessar o painel de portaria, abra:
+               Para criar sua senha e acessar o evento, abra:
 
                %s
 
                O link vale por %d dias e só pode ser usado uma vez.
 
-               Cada colaborador tem a própria conta: é assim que o sistema
+               Cada pessoa da equipe tem a própria conta: é assim que o sistema
                registra quem liberou a entrada de cada participante.
-               """.formatted(usuario.getNome(), nomeDoEvento, link, VALIDADE_DO_CONVITE.toDays());
+               """.formatted(usuario.getNome(), nomeDoEvento, papel, link, VALIDADE_DO_CONVITE.toDays());
     }
 }

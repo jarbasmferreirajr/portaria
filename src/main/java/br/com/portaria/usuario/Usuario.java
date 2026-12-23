@@ -7,7 +7,11 @@ import java.time.LocalDateTime;
 import java.util.Locale;
 
 /**
- * Uma pessoa que administra eventos no sistema.
+ * Uma pessoa com acesso ao sistema.
+ *
+ * A conta, sozinha, não dá acesso a evento nenhum. O que a pessoa pode fazer
+ * em cada evento depende do papel dela na equipe daquele evento (ver
+ * MembroDaEquipe): toda conta pode criar eventos e organiza os que criou.
  *
  * O e-mail é o identificador de login, e não um dado de contato qualquer: é por
  * ele que a recuperação de senha encontra a conta. Por isso é normalizado para
@@ -20,10 +24,6 @@ import java.util.Locale;
 @Entity
 @Table(name = "usuario")
 public class Usuario {
-
-    public static final String PAPEL_ORGANIZADOR = "ORGANIZADOR";
-    /** Trabalha no dia do evento: portaria, entrega de kit, apoio. */
-    public static final String PAPEL_COLABORADOR = "COLABORADOR";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -48,9 +48,6 @@ public class Usuario {
     @Column(length = 150)
     private String site;
 
-    @Column(nullable = false, length = 30)
-    private String papel;
-
     @Column(nullable = false)
     private boolean ativo = true;
 
@@ -71,11 +68,10 @@ public class Usuario {
         // Exigido pela JPA; não usar diretamente.
     }
 
-    public Usuario(String nome, String email, String senhaHash, String papel) {
+    public Usuario(String nome, String email, String senhaHash) {
         this.nome = nome;
         this.email = normalizarEmail(email);
         this.senhaHash = senhaHash;
-        this.papel = papel;
         this.ativo = true;
         this.criadoEm = LocalDateTime.now(Fuso.BRASILIA);
     }
@@ -127,7 +123,6 @@ public class Usuario {
     public String getTelefone() { return telefone; }
     public String getEndereco() { return endereco; }
     public String getSite() { return site; }
-    public String getPapel() { return papel; }
     public boolean isAtivo() { return ativo; }
     public boolean isAcessoDefinido() { return acessoDefinido; }
     public LocalDateTime getCriadoEm() { return criadoEm; }

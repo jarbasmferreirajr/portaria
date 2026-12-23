@@ -7,12 +7,16 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
-import br.com.portaria.usuario.ServicoDeColaboradores;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 
 /**
  * Painel de portaria: a tela que o operador usa com a fila andando.
+ *
+ * Só quem está na equipe do evento, em qualquer papel, chega a estas rotas, e
+ * quem garante isso é a cadeia de filtros (ver ConfiguracaoSeguranca). Antes,
+ * esta classe conferia o vínculo por conta própria; com a regra no filtro,
+ * rota nova debaixo de /eventos/{id} já nasce protegida, sem depender de
+ * ninguém lembrar de chamar a checagem.
  */
 @Controller
 @RequestMapping("/eventos/{id}/checkin")
@@ -22,39 +26,17 @@ public class ControladorDeCheckIn {
     private final ServicoDeInscricoes inscricoes;
     private final ServicoDeCheckIn servicoDeCheckIn;
     private final RepositorioDeCheckIns checkIns;
-    private final ServicoDeColaboradores colaboradores;
 
     public ControladorDeCheckIn(ServicoDeEventos eventos, ServicoDeInscricoes inscricoes,
-                                ServicoDeCheckIn servicoDeCheckIn, RepositorioDeCheckIns checkIns,
-                                ServicoDeColaboradores colaboradores) {
+                                ServicoDeCheckIn servicoDeCheckIn, RepositorioDeCheckIns checkIns) {
         this.eventos = eventos;
         this.inscricoes = inscricoes;
         this.servicoDeCheckIn = servicoDeCheckIn;
         this.checkIns = checkIns;
-        this.colaboradores = colaboradores;
-    }
-
-    /**
-     * A regra de rota já garantiu o papel; aqui se verifica o VÍNCULO.
-     *
-     * Sem isto, qualquer colaborador de qualquer evento poderia abrir o painel
-     * de outro evento trocando o número na URL -- a falha mais comum em sistemas
-     * com controle de acesso só por papel.
-     */
-    private void exigirAcessoAoEvento(Long eventoId, Authentication autenticado) {
-        boolean organizador = autenticado.getAuthorities().stream()
-                .anyMatch(papel -> "ROLE_ORGANIZADOR".equals(papel.getAuthority()));
-        if (organizador) {
-            return;
-        }
-        if (!colaboradores.podeOperar(eventoId, autenticado.getName())) {
-            throw new AccessDeniedException("Você não trabalha neste evento.");
-        }
     }
 
     @GetMapping
-    public String painel(@PathVariable Long id, Authentication autenticado, Model modelo) {
-        exigirAcessoAoEvento(id, autenticado);
+    public String painel(@PathVariable Long id, Model modelo) {
         preencherPainel(id, modelo);
         return "checkin/painel";
     }
@@ -73,7 +55,6 @@ public class ControladorDeCheckIn {
                             @RequestParam("codigo") String codigo,
                             Authentication autenticado,
                             Model modelo) {
-        exigirAcessoAoEvento(id, autenticado);
         String operador = autenticado.getName();
         ResultadoCheckIn resultado = servicoDeCheckIn.registrarPorCodigo(codigo, id, operador);
 

@@ -5,7 +5,9 @@ import br.com.portaria.evento.ServicoDeEventos;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -14,23 +16,26 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 /**
- * Equipe de um evento: quem trabalha no dia.
+ * Equipe de organização do evento: quem administra e quem trabalha no dia.
+ *
+ * Nenhuma checagem de acesso aqui: só organizador do evento chega a estas
+ * rotas, e quem garante isso é a cadeia de filtros (ver ConfiguracaoSeguranca).
  */
 @Controller
-@RequestMapping("/eventos/{eventoId}/colaboradores")
-public class ControladorDeColaboradores {
+@RequestMapping("/eventos/{eventoId}/equipe")
+public class ControladorDaEquipe {
 
-    private static final String PAGINA = "eventos/colaboradores";
+    private static final String PAGINA = "eventos/equipe";
 
     private final ServicoDeEventos eventos;
-    private final ServicoDeColaboradores colaboradores;
+    private final ServicoDaEquipe equipe;
 
-    public ControladorDeColaboradores(ServicoDeEventos eventos, ServicoDeColaboradores colaboradores) {
+    public ControladorDaEquipe(ServicoDeEventos eventos, ServicoDaEquipe equipe) {
         this.eventos = eventos;
-        this.colaboradores = colaboradores;
+        this.equipe = equipe;
     }
 
-    public static class FormularioColaborador {
+    public static class FormularioMembro {
 
         @NotBlank(message = "Informe o nome")
         @Size(max = 150)
@@ -41,6 +46,9 @@ public class ControladorDeColaboradores {
         @Size(max = 150)
         private String email;
 
+        @NotNull(message = "Escolha o papel")
+        private PapelNaEquipe papel = PapelNaEquipe.COLABORADOR;
+
         @Size(max = 60)
         private String funcao;
 
@@ -48,6 +56,8 @@ public class ControladorDeColaboradores {
         public void setNome(String nome) { this.nome = nome; }
         public String getEmail() { return email; }
         public void setEmail(String email) { this.email = email; }
+        public PapelNaEquipe getPapel() { return papel; }
+        public void setPapel(PapelNaEquipe papel) { this.papel = papel; }
         public String getFuncao() { return funcao; }
         public void setFuncao(String funcao) { this.funcao = funcao; }
     }
@@ -60,7 +70,7 @@ public class ControladorDeColaboradores {
 
     @PostMapping
     public String incluir(@PathVariable Long eventoId,
-                          @ModelAttribute("formulario") @Valid FormularioColaborador formulario,
+                          @ModelAttribute("formulario") @Valid FormularioMembro formulario,
                           BindingResult erros, Model modelo, RedirectAttributes atributos) {
 
         if (erros.hasErrors()) {
@@ -70,58 +80,65 @@ public class ControladorDeColaboradores {
 
         Evento evento = eventos.porId(eventoId);
         String urlBase = ServletUriComponentsBuilder.fromCurrentContextPath().toUriString();
+        String comoPapel = formulario.getPapel() == PapelNaEquipe.ORGANIZADOR ? "organizador" : "colaborador";
 
         try {
-            ServicoDeColaboradores.Resultado resultado = colaboradores.incluir(
+            ServicoDaEquipe.Resultado resultado = equipe.incluir(
                     evento, formulario.getNome(), formulario.getEmail(),
-                    formulario.getFuncao(), urlBase);
+                    formulario.getPapel(), formulario.getFuncao(), urlBase);
 
             atributos.addFlashAttribute("sucesso",
-                    resultado == ServicoDeColaboradores.Resultado.CONVIDADO
+                    resultado == ServicoDaEquipe.Resultado.CONVIDADO
                             ? "Convite enviado para " + formulario.getEmail()
-                              + ". A pessoa define a própria senha pelo link."
-                            : formulario.getEmail() + " já tinha conta e foi vinculado ao evento.");
+                              + ". A pessoa entra como " + comoPapel + " e define a própria senha pelo link."
+                            : formulario.getEmail() + " já tinha conta e entrou na equipe como " + comoPapel + ".");
 
-        } catch (ServicoDeColaboradores.InclusaoRecusada recusa) {
+        } catch (ServicoDaEquipe.InclusaoRecusada recusa) {
             modelo.addAttribute("erroInclusao", recusa.getMessage());
             preencher(eventoId, modelo);
             return PAGINA;
         }
 
-        return "redirect:/eventos/" + eventoId + "/colaboradores";
+        return "redirect:/eventos/" + eventoId + "/equipe";
     }
 
-    @PostMapping("/{colaboradorId}/reenviar-convite")
-    public String reenviarConvite(@PathVariable Long eventoId, @PathVariable Long colaboradorId,
+    @PostMapping("/{membroId}/reenviar-convite")
+    public String reenviarConvite(@PathVariable Long eventoId, @PathVariable Long membroId,
                                   RedirectAttributes atributos) {
         String urlBase = ServletUriComponentsBuilder.fromCurrentContextPath().toUriString();
         try {
-            String email = colaboradores.reenviarConvite(eventoId, colaboradorId, urlBase);
+            String email = equipe.reenviarConvite(eventoId, membroId, urlBase);
             atributos.addFlashAttribute("sucesso", "Convite reenviado para " + email + ".");
-        } catch (ServicoDeColaboradores.InclusaoRecusada recusa) {
+        } catch (ServicoDaEquipe.InclusaoRecusada recusa) {
             atributos.addFlashAttribute("erroFlash", recusa.getMessage());
         }
-        return "redirect:/eventos/" + eventoId + "/colaboradores";
+        return "redirect:/eventos/" + eventoId + "/equipe";
     }
 
-    @PostMapping("/{colaboradorId}/remover")
-    public String remover(@PathVariable Long eventoId, @PathVariable Long colaboradorId,
-                          RedirectAttributes atributos) {
+    @PostMapping("/{membroId}/remover")
+    public String remover(@PathVariable Long eventoId, @PathVariable Long membroId,
+                          Authentication autenticado, RedirectAttributes atributos) {
         try {
-            colaboradores.remover(eventoId, colaboradorId);
+            String removido = equipe.remover(eventoId, membroId);
+            // Organizador que sai da própria equipe perde o acesso ao evento
+            // nesse instante: voltar para a página da equipe daria 403.
+            if (removido.equals(Usuario.normalizarEmail(autenticado.getName()))) {
+                atributos.addFlashAttribute("sucesso", "Você saiu da equipe deste evento.");
+                return "redirect:/eventos";
+            }
             atributos.addFlashAttribute("sucesso",
-                    "Colaborador removido do evento. A conta e os check-ins registrados por ele permanecem.");
-        } catch (ServicoDeColaboradores.InclusaoRecusada recusa) {
+                    "Pessoa removida da equipe. A conta e os check-ins registrados por ela permanecem.");
+        } catch (ServicoDaEquipe.InclusaoRecusada recusa) {
             atributos.addFlashAttribute("erroFlash", recusa.getMessage());
         }
-        return "redirect:/eventos/" + eventoId + "/colaboradores";
+        return "redirect:/eventos/" + eventoId + "/equipe";
     }
 
     private void preencher(Long eventoId, Model modelo) {
         modelo.addAttribute("evento", eventos.porId(eventoId));
-        modelo.addAttribute("colaboradores", colaboradores.listar(eventoId));
+        modelo.addAttribute("membros", equipe.listar(eventoId));
         if (!modelo.containsAttribute("formulario")) {
-            modelo.addAttribute("formulario", new FormularioColaborador());
+            modelo.addAttribute("formulario", new FormularioMembro());
         }
     }
 }

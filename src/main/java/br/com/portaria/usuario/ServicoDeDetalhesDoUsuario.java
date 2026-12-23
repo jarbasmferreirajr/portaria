@@ -7,6 +7,8 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 /**
  * Liga o Spring Security à tabela de usuários.
  *
@@ -34,7 +36,10 @@ public class ServicoDeDetalhesDoUsuario implements UserDetailsService {
 
         return User.withUsername(usuario.getEmail())
                 .password(usuario.getSenhaHash())
-                .roles(usuario.getPapel())
+                // Nenhuma autoridade global: o que a pessoa pode fazer depende
+                // do papel dela em cada evento, e isso é conferido por evento,
+                // na cadeia de filtros (ver ConfiguracaoSeguranca).
+                .authorities(List.of())
                 .disabled(!usuario.isAtivo())
                 .build();
     }

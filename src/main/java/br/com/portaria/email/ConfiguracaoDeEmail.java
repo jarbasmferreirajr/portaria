@@ -2,12 +2,13 @@ package br.com.portaria.email;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.scheduling.annotation.EnableAsync;
 
 /**
  * Escolhe como as mensagens saem do sistema, conforme portaria.email.modo:
@@ -23,36 +24,49 @@ import org.springframework.mail.javamail.JavaMailSender;
  * simples presença de uma configuração de SMTP tornaria difícil saber, olhando
  * o projeto, qual caminho está ativo.
  *
+ * A escolha fica num único @Bean, e não em dois @ConditionalOnProperty, para o
+ * valor passar pelo enum de PropriedadesDeEmail. Um modo digitado errado impede
+ * a subida com uma mensagem que aponta a propriedade e os valores aceitos; com
+ * as condições, a aplicação só reclamaria de não achar nenhum EnviadorDeEmail,
+ * sem dizer onde está o erro.
+ *
  * @EnableAsync liga a entrega em segundo plano da CaixaDeSaida. Fica aqui, e
  * não na classe principal, porque o e-mail é o único uso de @Async no projeto:
  * quem procurar por que ela existe encontra o motivo ao lado.
  */
 @Configuration
 @EnableAsync
+@EnableConfigurationProperties(PropriedadesDeEmail.class)
 public class ConfiguracaoDeEmail {
 
     private static final Logger log = LoggerFactory.getLogger(ConfiguracaoDeEmail.class);
 
     @Bean
-    @ConditionalOnProperty(name = "portaria.email.modo", havingValue = "smtp")
-    public EnviadorDeEmail enviadorPorSmtp(JavaMailSender remetente,
-                                           @org.springframework.beans.factory.annotation.Value(
-                                                   "${portaria.email.remetente:nao-responda@portaria.local}")
-                                           String de) {
+    public EnviadorDeEmail enviadorDeEmail(PropriedadesDeEmail propriedades,
+                                           ObjectProvider<JavaMailSender> servidores) {
+        return switch (propriedades.modo()) {
+            case LOG -> porLog();
+            case SMTP -> porSmtp(servidores.getIfAvailable(), propriedades.remetente());
+        };
+    }
+
+    private static EnviadorDeEmail porSmtp(JavaMailSender servidor, String de) {
+        if (servidor == null) {
+            throw new IllegalStateException(
+                    "portaria.email.modo=smtp exige um servidor SMTP: configure spring.mail.host");
+        }
         return (destinatario, assunto, corpo) -> {
             SimpleMailMessage mensagem = new SimpleMailMessage();
             mensagem.setFrom(de);
             mensagem.setTo(destinatario);
             mensagem.setSubject(assunto);
             mensagem.setText(corpo);
-            remetente.send(mensagem);
+            servidor.send(mensagem);
             log.info("E-mail enviado para {} com o assunto \"{}\"", destinatario, assunto);
         };
     }
 
-    @Bean
-    @ConditionalOnProperty(name = "portaria.email.modo", havingValue = "log", matchIfMissing = true)
-    public EnviadorDeEmail enviadorPorLog() {
+    private static EnviadorDeEmail porLog() {
         return (destinatario, assunto, corpo) ->
                 log.info("""
 

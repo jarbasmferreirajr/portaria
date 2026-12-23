@@ -479,6 +479,10 @@ Em 08/12/2026 o projeto passou para o **Spring Boot 4.2.0**, com Spring Framewor
 a aplicação subiu no perfil `postgres` sem uma linha de código alterada e a
 subida caiu de dez para seis segundos e meio.
 
+Em 20/12/2026 veio o **4.2.1**, correção dentro da mesma linha. O Hibernate foi
+de 7.4.15 para 7.4.18, o Flyway ficou no 12.11.0 e os 34 testes passaram sem
+mudança de código.
+
 **Java 25, e não 26.** O 25 é LTS; o 26 é *feature release*, com cerca de seis
 meses de vida, e seria substituído pelo 27 poucas semanas depois. O alvo foi
 escolhido pelo horizonte do projeto, não pelo número maior.
@@ -703,8 +707,9 @@ depois da versão que a BOM do Spring Boot fixa. As sete migrações aplicam
 normalmente, porque são SQL padrão desde a primeira sprint.
 
 A atualização para o Spring Boot 4.2.0, em 08/12/2026, trouxe o Flyway 12.11.0 e
-o aviso continuou: essa versão também verifica só até o PostgreSQL 18. O aviso
-some sozinho quando a BOM passar a trazer um Flyway que cubra o 19.
+o aviso continuou: essa versão também verifica só até o PostgreSQL 18. O 4.2.1,
+em 20/12/2026, manteve o mesmo Flyway, então nada mudou. O aviso some sozinho
+quando a BOM passar a trazer um Flyway que cubra o 19.
 
 ### Credenciais
 

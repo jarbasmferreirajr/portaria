@@ -16,8 +16,6 @@ import java.util.Optional;
  */
 public interface RepositorioDeInscricoes extends JpaRepository<Inscricao, Long> {
 
-    Optional<Inscricao> findByCodigo(String codigo);
-
     /**
      * Carrega a inscrição já com o evento associado.
      *

@@ -113,14 +113,17 @@ public class ControladorInscricaoPublica {
     @GetMapping("/confirmado/{codigo}")
     public String confirmado(@PathVariable String identificador, @PathVariable String codigo,
                              Model modelo) {
-        modelo.addAttribute("evento", eventos.porIdentificadorPublico(identificador));
-        modelo.addAttribute("inscricao", inscricoes.porCodigo(codigo));
+        Inscricao inscricao = inscricoes.confirmacao(identificador, codigo);
+        modelo.addAttribute("evento", inscricao.getEvento());
+        modelo.addAttribute("inscricao", inscricao);
         return "publico/confirmado";
     }
 
     private void prepararPagina(Evento evento, Model modelo) {
         modelo.addAttribute("evento", evento);
+        // Nunca negativo: se a capacidade for reduzida abaixo do número de
+        // inscritos, a página mostra vagas esgotadas, e não "-3 vagas".
         modelo.addAttribute("vagasRestantes",
-                evento.getCapacidade() - inscricoes.contarDoEvento(evento.getId()));
+                Math.max(0, evento.getCapacidade() - inscricoes.contarDoEvento(evento.getId())));
     }
 }

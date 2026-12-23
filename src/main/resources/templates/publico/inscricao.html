@@ -18,11 +18,20 @@
         <h2>Inscrições encerradas</h2>
         <p class="sem-margem-baixo">
             Este evento não está mais recebendo inscrições. Se você já se inscreveu,
-            seu código continua válido — apresente-o na portaria.
+            seu código continua válido: apresente-o na portaria.
         </p>
     </div>
 
-    <div class="cartao" th:unless="${evento.encerrado}">
+    <div class="cartao" th:if="${!evento.encerrado and vagasRestantes <= 0}">
+        <h2>Vagas esgotadas</h2>
+        <p class="sem-margem-baixo">
+            Todas as <span th:text="${evento.capacidade}">0</span> vagas deste evento
+            já foram preenchidas. Se você já se inscreveu, seu código continua
+            válido: apresente-o na portaria.
+        </p>
+    </div>
+
+    <div class="cartao" th:if="${!evento.encerrado and vagasRestantes > 0}">
         <h2>Inscrição</h2>
         <p class="sub compacta">
             <strong th:text="${vagasRestantes}">0</strong> vagas restantes de

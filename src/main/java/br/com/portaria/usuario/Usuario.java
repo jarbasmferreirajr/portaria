@@ -1,8 +1,9 @@
 package br.com.portaria.usuario;
 
+import br.com.portaria.Fuso;
+
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.Locale;
 
 /**
@@ -21,7 +22,6 @@ import java.util.Locale;
 public class Usuario {
 
     /** Horário de Brasília: o servidor de implantação costuma rodar em UTC. */
-    private static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
 
     public static final String PAPEL_ORGANIZADOR = "ORGANIZADOR";
     /** Trabalha no dia do evento: portaria, entrega de kit, apoio. */
@@ -67,7 +67,7 @@ public class Usuario {
     private boolean acessoDefinido = true;
 
     @Column(name = "criado_em", nullable = false)
-    private LocalDateTime criadoEm = LocalDateTime.now(FUSO);
+    private LocalDateTime criadoEm = LocalDateTime.now(Fuso.BRASILIA);
 
     protected Usuario() {
         // Exigido pela JPA; não usar diretamente.
@@ -79,7 +79,7 @@ public class Usuario {
         this.senhaHash = senhaHash;
         this.papel = papel;
         this.ativo = true;
-        this.criadoEm = LocalDateTime.now(FUSO);
+        this.criadoEm = LocalDateTime.now(Fuso.BRASILIA);
     }
 
     /** Minúsculas e sem espaços nas pontas: a forma canônica guardada no banco. */

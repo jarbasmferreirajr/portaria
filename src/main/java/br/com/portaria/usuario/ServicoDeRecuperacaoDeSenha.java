@@ -1,5 +1,6 @@
 package br.com.portaria.usuario;
 
+import br.com.portaria.Fuso;
 import br.com.portaria.email.EnviadorDeEmail;
 
 import org.slf4j.Logger;
@@ -13,7 +14,6 @@ import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Optional;
@@ -37,7 +37,6 @@ public class ServicoDeRecuperacaoDeSenha {
 
     private static final Logger log = LoggerFactory.getLogger(ServicoDeRecuperacaoDeSenha.class);
 
-    private static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
     private static final Duration VALIDADE = Duration.ofMinutes(30);
 
     /**
@@ -120,7 +119,7 @@ public class ServicoDeRecuperacaoDeSenha {
     private String gerarToken(Usuario usuario, Duration validade) {
         String token = sortearToken();
         tokens.save(new TokenDeRecuperacao(usuario, hashDe(token),
-                LocalDateTime.now(FUSO).plus(validade)));
+                LocalDateTime.now(Fuso.BRASILIA).plus(validade)));
         return token;
     }
 

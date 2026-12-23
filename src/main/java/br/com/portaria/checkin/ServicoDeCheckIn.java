@@ -1,5 +1,6 @@
 package br.com.portaria.checkin;
 
+import br.com.portaria.Fuso;
 import br.com.portaria.inscricao.Inscricao;
 import br.com.portaria.inscricao.RepositorioDeInscricoes;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -67,7 +68,7 @@ public class ServicoDeCheckIn {
             // Outro operador registrou a mesma inscrição entre a consulta e a gravação.
             LocalDateTime momento = checkIns.findByInscricaoId(inscricao.getId())
                     .map(CheckIn::getRegistradoEm)
-                    .orElse(LocalDateTime.now());
+                    .orElse(LocalDateTime.now(Fuso.BRASILIA));
             return ResultadoCheckIn.jaPresente(inscricao, momento);
         }
     }

@@ -1,8 +1,9 @@
 package br.com.portaria.usuario;
 
+import br.com.portaria.Fuso;
+
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 
 /**
  * Autorização temporária para redefinir a senha sem conhecer a atual.
@@ -15,7 +16,6 @@ import java.time.ZoneId;
 public class TokenDeRecuperacao {
 
     /** Horário de Brasília: o servidor de implantação costuma rodar em UTC. */
-    private static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -29,7 +29,7 @@ public class TokenDeRecuperacao {
     private String tokenHash;
 
     @Column(name = "criado_em", nullable = false)
-    private LocalDateTime criadoEm = LocalDateTime.now(FUSO);
+    private LocalDateTime criadoEm = LocalDateTime.now(Fuso.BRASILIA);
 
     @Column(name = "expira_em", nullable = false)
     private LocalDateTime expiraEm;
@@ -44,23 +44,23 @@ public class TokenDeRecuperacao {
     public TokenDeRecuperacao(Usuario usuario, String tokenHash, LocalDateTime expiraEm) {
         this.usuario = usuario;
         this.tokenHash = tokenHash;
-        this.criadoEm = LocalDateTime.now(FUSO);
+        this.criadoEm = LocalDateTime.now(Fuso.BRASILIA);
         this.expiraEm = expiraEm;
     }
 
     /** Um token só vale se ainda não foi usado e ainda não expirou. */
     public boolean estaValido() {
-        return usadoEm == null && LocalDateTime.now(FUSO).isBefore(expiraEm);
+        return usadoEm == null && LocalDateTime.now(Fuso.BRASILIA).isBefore(expiraEm);
     }
 
     public void marcarComoUsado() {
-        this.usadoEm = LocalDateTime.now(FUSO);
+        this.usadoEm = LocalDateTime.now(Fuso.BRASILIA);
     }
 
     /** Invalida sem consumir: usado quando um token novo é pedido. */
     public void invalidar() {
         if (this.usadoEm == null) {
-            this.usadoEm = LocalDateTime.now(FUSO);
+            this.usadoEm = LocalDateTime.now(Fuso.BRASILIA);
         }
     }
 

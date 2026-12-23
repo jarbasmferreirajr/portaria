@@ -1,5 +1,6 @@
 package br.com.portaria.configuracao;
 
+import br.com.portaria.Fuso;
 import br.com.portaria.evento.Evento;
 import br.com.portaria.evento.RepositorioDeEventos;
 import br.com.portaria.evento.ServicoDeEventos;
@@ -67,7 +68,7 @@ public class DadosIniciais implements CommandLineRunner {
             return;
         }
 
-        LocalDateTime sabado = LocalDateTime.now().plusDays(12).with(LocalTime.of(10, 0));
+        LocalDateTime sabado = LocalDateTime.now(Fuso.BRASILIA).plusDays(12).with(LocalTime.of(10, 0));
 
         Evento encontro = eventos.criar(
                 "3º Encontro de Motociclistas de Gaspar",

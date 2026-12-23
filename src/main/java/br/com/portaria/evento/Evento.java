@@ -1,8 +1,9 @@
 package br.com.portaria.evento;
 
+import br.com.portaria.Fuso;
+
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 
 /**
  * Um evento presencial: encontro, festival, palestra.
@@ -15,8 +16,6 @@ import java.time.ZoneId;
 public class Evento {
 
     /** Horário de Brasília: o servidor de implantação costuma rodar em UTC. */
-    private static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
-
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -44,7 +43,7 @@ public class Evento {
     private String identificadorPublico;
 
     @Column(name = "criado_em", nullable = false)
-    private LocalDateTime criadoEm = LocalDateTime.now(FUSO);
+    private LocalDateTime criadoEm = LocalDateTime.now(Fuso.BRASILIA);
 
     /** Nulo enquanto o evento aceita inscrições. */
     @Column(name = "encerrado_em")
@@ -63,7 +62,7 @@ public class Evento {
         this.fim = fim;
         this.capacidade = capacidade;
         this.identificadorPublico = identificadorPublico;
-        this.criadoEm = LocalDateTime.now(FUSO);
+        this.criadoEm = LocalDateTime.now(Fuso.BRASILIA);
     }
 
     // Os prefixos get/set são exigidos pela convenção JavaBean, que a JPA e o
@@ -103,7 +102,7 @@ public class Evento {
     /** Fecha as inscrições. O check-in continua funcionando: quem já se inscreveu ainda chega. */
     public void encerrar() {
         if (encerradoEm == null) {
-            this.encerradoEm = LocalDateTime.now(FUSO);
+            this.encerradoEm = LocalDateTime.now(Fuso.BRASILIA);
         }
     }
 

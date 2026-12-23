@@ -1,7 +1,8 @@
 package br.com.portaria.checkin;
 
+import br.com.portaria.Fuso;
+
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 
 import br.com.portaria.inscricao.Inscricao;
 import jakarta.persistence.Column;
@@ -29,7 +30,6 @@ public class CheckIn {
      * nele -- plataformas de implantação costumam rodar em UTC. Sem o fuso
      * explícito, um check-in das 20h seria gravado como 23h.
      */
-    private static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -40,7 +40,7 @@ public class CheckIn {
     private Inscricao inscricao;
 
     @Column(name = "registrado_em", nullable = false)
-    private LocalDateTime registradoEm = LocalDateTime.now(FUSO);
+    private LocalDateTime registradoEm = LocalDateTime.now(Fuso.BRASILIA);
 
     @Column(name = "registrado_por", nullable = false, length = 80)
     private String registradoPor;
@@ -52,7 +52,7 @@ public class CheckIn {
     public CheckIn(Inscricao inscricao, String registradoPor) {
         this.inscricao = inscricao;
         this.registradoPor = registradoPor;
-        this.registradoEm = LocalDateTime.now(FUSO);
+        this.registradoEm = LocalDateTime.now(Fuso.BRASILIA);
     }
 
     public Long getId() { return id; }

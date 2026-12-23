@@ -1,9 +1,9 @@
 package br.com.portaria.usuario;
 
+import br.com.portaria.Fuso;
 import br.com.portaria.evento.Evento;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 
 /**
  * Vínculo entre uma pessoa e um evento em que ela trabalha.
@@ -17,7 +17,6 @@ import java.time.ZoneId;
 public class ColaboradorDoEvento {
 
     /** Horário de Brasília: o servidor de implantação costuma rodar em UTC. */
-    private static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -35,7 +34,7 @@ public class ColaboradorDoEvento {
     private String funcao;
 
     @Column(name = "criado_em", nullable = false)
-    private LocalDateTime criadoEm = LocalDateTime.now(FUSO);
+    private LocalDateTime criadoEm = LocalDateTime.now(Fuso.BRASILIA);
 
     protected ColaboradorDoEvento() {
         // Exigido pela JPA; não usar diretamente.
@@ -45,11 +44,7 @@ public class ColaboradorDoEvento {
         this.evento = evento;
         this.usuario = usuario;
         this.funcao = funcao;
-        this.criadoEm = LocalDateTime.now(FUSO);
-    }
-
-    public void alterarFuncao(String funcao) {
-        this.funcao = funcao;
+        this.criadoEm = LocalDateTime.now(Fuso.BRASILIA);
     }
 
     public Long getId() { return id; }

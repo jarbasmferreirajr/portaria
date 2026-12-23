@@ -74,6 +74,7 @@
             </ul>
         </div>
 
+        <div>
         <div class="cartao">
             <h2>Incluir na equipe</h2>
 
@@ -113,6 +114,29 @@
                     organizadores têm o mesmo poder, e o evento nunca fica sem nenhum.
                 </p>
             </form>
+        </div>
+
+        <!-- Só aparece para quem organiza algum outro evento: a origem de uma
+             cópia precisa ser um evento da mesma pessoa. -->
+        <div class="cartao" th:if="${!#lists.isEmpty(eventosParaCopiar)}">
+            <h2>Copiar equipe de outro evento</h2>
+            <form th:action="@{/eventos/{id}/equipe/copiar(id=${evento.id})}" method="post">
+                <p class="sub sem-margem-topo">
+                    Traz as pessoas de um evento que você organiza, cada uma com o
+                    mesmo papel e a mesma função. Quem já está aqui fica como está.
+                </p>
+                <div class="campo">
+                    <label for="origemId">Evento de origem</label>
+                    <select id="origemId" name="origemId">
+                        <option th:each="e : ${eventosParaCopiar}" th:value="${e.id}"
+                                th:text="${e.nome + ' (' + #temporals.format(e.inicio, 'dd/MM/yyyy') + ')'}">
+                            Evento anterior
+                        </option>
+                    </select>
+                </div>
+                <button type="submit" class="botao-secundario">Copiar equipe</button>
+            </form>
+        </div>
         </div>
     </div>
 </div>

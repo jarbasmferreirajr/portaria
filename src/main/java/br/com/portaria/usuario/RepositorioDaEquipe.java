@@ -1,5 +1,6 @@
 package br.com.portaria.usuario;
 
+import br.com.portaria.evento.Evento;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -54,6 +55,15 @@ public interface RepositorioDaEquipe extends JpaRepository<MembroDaEquipe, Long>
             where m.evento.id = :eventoId and m.usuario.email = :email
            """)
     boolean temVinculo(@Param("eventoId") Long eventoId, @Param("email") String email);
+
+    /** Os eventos em que a pessoa tem este papel, menos um: a origem possível de uma cópia. */
+    @Query("""
+           select m.evento from MembroDaEquipe m
+            where m.usuario.email = :email and m.papel = :papel and m.evento.id <> :excetoId
+            order by m.evento.inicio desc
+           """)
+    List<Evento> eventosComPapel(@Param("email") String email, @Param("papel") PapelNaEquipe papel,
+                                 @Param("excetoId") Long excetoId);
 
     /** Um membro desta equipe, com evento e pessoa carregados. */
     @Query("""

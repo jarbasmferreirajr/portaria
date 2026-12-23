@@ -3,6 +3,8 @@ package br.com.portaria.configuracao;
 import br.com.portaria.evento.Evento;
 import br.com.portaria.evento.ServicoDeEventos;
 import br.com.portaria.usuario.PapelNaEquipe;
+import br.com.portaria.usuario.RepositorioDaEquipe;
+import br.com.portaria.usuario.RepositorioDeUsuarios;
 import br.com.portaria.usuario.ServicoDaEquipe;
 import br.com.portaria.usuario.ServicoDeUsuarios;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,6 +20,7 @@ import org.springframework.web.context.WebApplicationContext;
 
 import java.time.LocalDateTime;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -51,6 +54,8 @@ class AcessoAosEventosTest {
     @Autowired private ServicoDeUsuarios usuarios;
     @Autowired private ServicoDeEventos eventos;
     @Autowired private ServicoDaEquipe equipe;
+    @Autowired private RepositorioDaEquipe membros;
+    @Autowired private RepositorioDeUsuarios contas;
 
     private MockMvc mvc;
     private String liderA;
@@ -153,6 +158,39 @@ class AcessoAosEventosTest {
         mvc.perform(get(rota("/checkin")))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/login"));
+    }
+
+    private boolean estaNaEquipe(Long eventoId, String email) {
+        Long pessoaId = contas.findByEmail(email).orElseThrow().getId();
+        return membros.existsByEventoIdAndUsuarioId(eventoId, pessoaId);
+    }
+
+    @Test
+    @DisplayName("O organizador copia a equipe de um evento dele para outro evento dele")
+    void copiaEquipeEntreEventosProprios() throws Exception {
+        Long setembro = eventos.criar("Encontro de Setembro " + System.nanoTime(), null, "Pátio",
+                LocalDateTime.now().plusDays(60), null, 100, liderA).getId();
+
+        mvc.perform(post("/eventos/" + setembro + "/equipe/copiar")
+                        .param("origemId", eventoId.toString()).with(user(liderA)).with(csrf()))
+                .andExpect(redirectedUrl("/eventos/" + setembro + "/equipe"));
+
+        assertThat(estaNaEquipe(setembro, porteiroA)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Ninguém copia a equipe de um evento que não organiza, mesmo para o próprio evento")
+    void naoCopiaEquipeDeOutroMotoclube() throws Exception {
+        // O destino é do líder do B, então o filtro deixa passar. A origem é o
+        // evento do A, e é o serviço que precisa barrar.
+        Long eventoDoB = eventos.criar("Encontro do Motoclube B " + System.nanoTime(), null, "Galpão",
+                LocalDateTime.now().plusDays(30), null, 100, liderB).getId();
+
+        mvc.perform(post("/eventos/" + eventoDoB + "/equipe/copiar")
+                        .param("origemId", eventoId.toString()).with(user(liderB)).with(csrf()))
+                .andExpect(redirectedUrl("/eventos/" + eventoDoB + "/equipe"));
+
+        assertThat(estaNaEquipe(eventoDoB, porteiroA)).isFalse();
     }
 
     @Test

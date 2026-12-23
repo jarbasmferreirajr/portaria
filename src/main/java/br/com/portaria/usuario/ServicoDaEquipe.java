@@ -54,9 +54,61 @@ public class ServicoDaEquipe {
         VINCULADO
     }
 
+    /** O saldo de uma cópia de equipe, para a tela contar o que aconteceu. */
+    public record ResultadoDaCopia(int incluidos, int jaEstavam, int convidados) {
+    }
+
     @Transactional(readOnly = true)
     public List<MembroDaEquipe> listar(Long eventoId) {
         return equipe.listarPorEvento(eventoId);
+    }
+
+    /** Os eventos de onde esta pessoa pode copiar uma equipe: os que ela organiza. */
+    @Transactional(readOnly = true)
+    public List<Evento> eventosParaCopiar(String email, Long eventoAtualId) {
+        return equipe.eventosComPapel(Usuario.normalizarEmail(email), PapelNaEquipe.ORGANIZADOR, eventoAtualId);
+    }
+
+    /**
+     * Traz para este evento a equipe de outro, com o mesmo papel e a mesma
+     * função de cada pessoa. É o caso do motoclube que faz o encontro de
+     * março e o de setembro com a mesma gente.
+     *
+     * Quem já está nesta equipe fica como está: a cópia só acrescenta, nunca
+     * muda papel nem tira ninguém. Quem tem conta e senha entra sem e-mail,
+     * como na inclusão manual; quem nunca definiu a senha recebe convite.
+     *
+     * A ORIGEM precisa ser um evento que quem copia também organiza. O filtro
+     * de segurança só protege o evento da URL, que é o destino; a origem vem
+     * do formulário, e sem esta conferência um organizador copiaria a equipe
+     * de qualquer evento do sistema, e com ela nomes e e-mails de outra equipe.
+     */
+    @Transactional
+    public ResultadoDaCopia copiar(Evento destino, Long origemId, String emailDeQuemCopia, String urlBase) {
+        if (origemId.equals(destino.getId())) {
+            throw new InclusaoRecusada("Escolha um evento diferente deste.");
+        }
+        if (!equipe.temPapel(origemId, Usuario.normalizarEmail(emailDeQuemCopia), PapelNaEquipe.ORGANIZADOR)) {
+            throw new InclusaoRecusada("Você só pode copiar a equipe de um evento que você organiza.");
+        }
+
+        int incluidos = 0;
+        int jaEstavam = 0;
+        int convidados = 0;
+        for (MembroDaEquipe membro : equipe.listarPorEvento(origemId)) {
+            Usuario pessoa = membro.getUsuario();
+            if (equipe.existsByEventoIdAndUsuarioId(destino.getId(), pessoa.getId())) {
+                jaEstavam++;
+                continue;
+            }
+            equipe.save(new MembroDaEquipe(destino, pessoa, membro.getPapel(), membro.getFuncao()));
+            incluidos++;
+            if (!pessoa.isAcessoDefinido()) {
+                convites.convidar(pessoa, destino.getNome(), membro.isOrganizador(), urlBase);
+                convidados++;
+            }
+        }
+        return new ResultadoDaCopia(incluidos, jaEstavam, convidados);
     }
 
     /**

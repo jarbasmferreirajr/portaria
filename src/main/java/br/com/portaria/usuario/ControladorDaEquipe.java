@@ -63,18 +63,19 @@ public class ControladorDaEquipe {
     }
 
     @GetMapping
-    public String listar(@PathVariable Long eventoId, Model modelo) {
-        preencher(eventoId, modelo);
+    public String listar(@PathVariable Long eventoId, Authentication autenticado, Model modelo) {
+        preencher(eventoId, autenticado, modelo);
         return PAGINA;
     }
 
     @PostMapping
     public String incluir(@PathVariable Long eventoId,
                           @ModelAttribute("formulario") @Valid FormularioMembro formulario,
-                          BindingResult erros, Model modelo, RedirectAttributes atributos) {
+                          BindingResult erros, Authentication autenticado, Model modelo,
+                          RedirectAttributes atributos) {
 
         if (erros.hasErrors()) {
-            preencher(eventoId, modelo);
+            preencher(eventoId, autenticado, modelo);
             return PAGINA;
         }
 
@@ -95,11 +96,45 @@ public class ControladorDaEquipe {
 
         } catch (ServicoDaEquipe.InclusaoRecusada recusa) {
             modelo.addAttribute("erroInclusao", recusa.getMessage());
-            preencher(eventoId, modelo);
+            preencher(eventoId, autenticado, modelo);
             return PAGINA;
         }
 
         return "redirect:/eventos/" + eventoId + "/equipe";
+    }
+
+    @PostMapping("/copiar")
+    public String copiar(@PathVariable Long eventoId, @RequestParam("origemId") Long origemId,
+                         Authentication autenticado, RedirectAttributes atributos) {
+        Evento destino = eventos.porId(eventoId);
+        String urlBase = ServletUriComponentsBuilder.fromCurrentContextPath().toUriString();
+        try {
+            ServicoDaEquipe.ResultadoDaCopia resultado =
+                    equipe.copiar(destino, origemId, autenticado.getName(), urlBase);
+            atributos.addFlashAttribute("sucesso", resumoDaCopia(resultado));
+        } catch (ServicoDaEquipe.InclusaoRecusada recusa) {
+            atributos.addFlashAttribute("erroFlash", recusa.getMessage());
+        }
+        return "redirect:/eventos/" + eventoId + "/equipe";
+    }
+
+    private static String resumoDaCopia(ServicoDaEquipe.ResultadoDaCopia resultado) {
+        if (resultado.incluidos() == 0) {
+            return "Ninguém novo para incluir: toda a equipe daquele evento já está neste.";
+        }
+        String texto = resultado.incluidos() == 1
+                ? "Equipe copiada: 1 pessoa incluída"
+                : "Equipe copiada: " + resultado.incluidos() + " pessoas incluídas";
+        if (resultado.jaEstavam() > 0) {
+            texto += ", " + resultado.jaEstavam() + " já estava" + (resultado.jaEstavam() == 1 ? "" : "m") + " aqui";
+        }
+        texto += ".";
+        if (resultado.convidados() > 0) {
+            texto += " " + resultado.convidados() + (resultado.convidados() == 1
+                    ? " pessoa ainda não tinha senha e recebeu convite."
+                    : " pessoas ainda não tinham senha e receberam convite.");
+        }
+        return texto;
     }
 
     @PostMapping("/{membroId}/reenviar-convite")
@@ -134,9 +169,10 @@ public class ControladorDaEquipe {
         return "redirect:/eventos/" + eventoId + "/equipe";
     }
 
-    private void preencher(Long eventoId, Model modelo) {
+    private void preencher(Long eventoId, Authentication autenticado, Model modelo) {
         modelo.addAttribute("evento", eventos.porId(eventoId));
         modelo.addAttribute("membros", equipe.listar(eventoId));
+        modelo.addAttribute("eventosParaCopiar", equipe.eventosParaCopiar(autenticado.getName(), eventoId));
         if (!modelo.containsAttribute("formulario")) {
             modelo.addAttribute("formulario", new FormularioMembro());
         }

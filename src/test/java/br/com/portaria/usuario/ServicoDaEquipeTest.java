@@ -6,6 +6,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -13,6 +14,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 /**
@@ -170,6 +172,58 @@ class ServicoDaEquipeTest {
 
         assertThat(servico.remover(1L, 5L)).isEqualTo("vice@motoclube.com");
         verify(equipe).delete(membro);
+    }
+
+    /** Pessoa com id, como se viesse do banco: a cópia compara pessoas pelo id. */
+    private Usuario pessoaGravada(long id, boolean acessoDefinido) {
+        Usuario pessoa = mock(Usuario.class);
+        when(pessoa.getId()).thenReturn(id);
+        when(pessoa.isAcessoDefinido()).thenReturn(acessoDefinido);
+        return pessoa;
+    }
+
+    @Test
+    @DisplayName("Copiar equipe traz papel e função, pula quem já está e convida quem não tem senha")
+    void copiaEquipeDeOutroEvento() {
+        Evento origem = mock(Evento.class);
+        Usuario lider = pessoaGravada(10L, true);
+        Usuario porteiro = pessoaGravada(11L, true);
+        Usuario novato = pessoaGravada(12L, false);
+        when(equipe.temPapel(7L, "lider@motoclube.com", PapelNaEquipe.ORGANIZADOR)).thenReturn(true);
+        when(equipe.listarPorEvento(7L)).thenReturn(List.of(
+                new MembroDaEquipe(origem, lider, PapelNaEquipe.ORGANIZADOR, null),
+                new MembroDaEquipe(origem, porteiro, PapelNaEquipe.COLABORADOR, "Portaria"),
+                new MembroDaEquipe(origem, novato, PapelNaEquipe.COLABORADOR, "Kit")));
+        // Quem copia já está no destino: foi quem criou o evento.
+        when(equipe.existsByEventoIdAndUsuarioId(1L, 10L)).thenReturn(true);
+
+        var resultado = servico.copiar(eventoPersistido, 7L, "Lider@Motoclube.com", URL);
+
+        assertThat(resultado).isEqualTo(new ServicoDaEquipe.ResultadoDaCopia(2, 1, 1));
+        verify(equipe, times(2)).save(any(MembroDaEquipe.class));
+        verify(convites).convidar(novato, "Encontro", false, URL);
+        verify(convites, never()).convidar(eq(porteiro), anyString(), anyBoolean(), anyString());
+    }
+
+    @Test
+    @DisplayName("Não se copia a equipe de um evento que você não organiza")
+    void naoCopiaEquipeAlheia() {
+        when(equipe.temPapel(7L, "intruso@motoclube.com", PapelNaEquipe.ORGANIZADOR)).thenReturn(false);
+
+        assertThatThrownBy(() -> servico.copiar(eventoPersistido, 7L, "intruso@motoclube.com", URL))
+                .isInstanceOf(ServicoDaEquipe.InclusaoRecusada.class)
+                .hasMessageContaining("que você organiza");
+
+        verify(equipe, never()).listarPorEvento(any());
+        verify(equipe, never()).save(any(MembroDaEquipe.class));
+    }
+
+    @Test
+    @DisplayName("Copiar a equipe do próprio evento para ele mesmo é recusado")
+    void naoCopiaDoProprioEvento() {
+        assertThatThrownBy(() -> servico.copiar(eventoPersistido, 1L, "lider@motoclube.com", URL))
+                .isInstanceOf(ServicoDaEquipe.InclusaoRecusada.class);
+        verify(equipe, never()).save(any(MembroDaEquipe.class));
     }
 
     @Test

@@ -150,6 +150,28 @@ public class ControladorDaEquipe {
         return "redirect:/eventos/" + eventoId + "/equipe";
     }
 
+    @PostMapping("/{membroId}/papel")
+    public String mudarPapel(@PathVariable Long eventoId, @PathVariable Long membroId,
+                             @RequestParam("papel") PapelNaEquipe papel,
+                             Authentication autenticado, RedirectAttributes atributos) {
+        try {
+            ServicoDaEquipe.MudancaDePapel mudanca = equipe.mudarPapel(eventoId, membroId, papel);
+            String comoPapel = papel == PapelNaEquipe.ORGANIZADOR ? "organizador" : "colaborador";
+            // Organizador que passa a colaborador perde a página da equipe nesse
+            // instante: voltar para ela daria 403. A portaria do evento continua.
+            if (papel == PapelNaEquipe.COLABORADOR
+                    && mudanca.email().equals(Usuario.normalizarEmail(autenticado.getName()))) {
+                atributos.addFlashAttribute("sucesso",
+                        "Você agora é colaborador deste evento e continua com acesso à portaria.");
+                return "redirect:/eventos";
+            }
+            atributos.addFlashAttribute("sucesso", mudanca.nome() + " agora é " + comoPapel + " deste evento.");
+        } catch (ServicoDaEquipe.InclusaoRecusada recusa) {
+            atributos.addFlashAttribute("erroFlash", recusa.getMessage());
+        }
+        return "redirect:/eventos/" + eventoId + "/equipe";
+    }
+
     @PostMapping("/{membroId}/remover")
     public String remover(@PathVariable Long eventoId, @PathVariable Long membroId,
                           Authentication autenticado, RedirectAttributes atributos) {

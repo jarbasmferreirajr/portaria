@@ -1,9 +1,11 @@
 package br.com.portaria.usuario;
 
 import br.com.portaria.evento.Evento;
+import br.com.portaria.evento.RepositorioDeEventos;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -29,6 +31,7 @@ class ServicoDaEquipeTest {
     private static final String URL = "http://localhost:8080";
 
     private RepositorioDaEquipe equipe;
+    private RepositorioDeEventos eventos;
     private RepositorioDeUsuarios usuarios;
     private ServicoDeUsuarios servicoDeUsuarios;
     private ServicoDeRecuperacaoDeSenha convites;
@@ -40,10 +43,11 @@ class ServicoDaEquipeTest {
     @BeforeEach
     void preparar() {
         equipe = mock(RepositorioDaEquipe.class);
+        eventos = mock(RepositorioDeEventos.class);
         usuarios = mock(RepositorioDeUsuarios.class);
         servicoDeUsuarios = mock(ServicoDeUsuarios.class);
         convites = mock(ServicoDeRecuperacaoDeSenha.class);
-        servico = new ServicoDaEquipe(equipe, usuarios, servicoDeUsuarios, convites);
+        servico = new ServicoDaEquipe(equipe, eventos, usuarios, servicoDeUsuarios, convites);
 
         evento = new Evento("Encontro", null, "Patio", LocalDateTime.now(),
                 LocalDateTime.now().plusHours(8), 300, "encontro");
@@ -54,6 +58,7 @@ class ServicoDaEquipeTest {
         eventoPersistido = mock(Evento.class);
         when(eventoPersistido.getId()).thenReturn(1L);
         when(eventoPersistido.getNome()).thenReturn("Encontro");
+        when(eventos.travar(1L)).thenReturn(Optional.of(eventoPersistido));
     }
 
     @Test
@@ -234,5 +239,67 @@ class ServicoDaEquipeTest {
         assertThatThrownBy(() -> servico.remover(1L, 99L))
                 .isInstanceOf(ServicoDaEquipe.InclusaoRecusada.class);
         verify(equipe, never()).delete(any(MembroDaEquipe.class));
+    }
+
+    @Test
+    @DisplayName("A remoção trava o evento antes de contar os organizadores")
+    void remocaoTravaOEventoAntesDeContar() {
+        Usuario vice = new Usuario("Vice", "vice@motoclube.com", "hash");
+        MembroDaEquipe membro = new MembroDaEquipe(eventoPersistido, vice, PapelNaEquipe.ORGANIZADOR, null);
+        when(equipe.buscarNoEvento(1L, 5L)).thenReturn(Optional.of(membro));
+        when(equipe.countByEventoIdAndPapel(1L, PapelNaEquipe.ORGANIZADOR)).thenReturn(2L);
+
+        servico.remover(1L, 5L);
+
+        // Contar antes de travar deixaria dois organizadores removendo um ao
+        // outro passarem juntos pela contagem.
+        InOrder ordem = inOrder(eventos, equipe);
+        ordem.verify(eventos).travar(1L);
+        ordem.verify(equipe).countByEventoIdAndPapel(1L, PapelNaEquipe.ORGANIZADOR);
+    }
+
+    @Test
+    @DisplayName("Colaborador vira organizador sem sair da equipe, com a mesma função")
+    void promoveColaborador() {
+        Usuario porteiro = new Usuario("Porteiro", "porteiro@exemplo.com", "hash");
+        MembroDaEquipe membro = new MembroDaEquipe(eventoPersistido, porteiro, PapelNaEquipe.COLABORADOR, "Portaria");
+        when(equipe.buscarNoEvento(1L, 5L)).thenReturn(Optional.of(membro));
+
+        var mudanca = servico.mudarPapel(1L, 5L, PapelNaEquipe.ORGANIZADOR);
+
+        assertThat(membro.getPapel()).isEqualTo(PapelNaEquipe.ORGANIZADOR);
+        assertThat(membro.getFuncao()).isEqualTo("Portaria");
+        assertThat(mudanca).isEqualTo(new ServicoDaEquipe.MudancaDePapel(
+                "Porteiro", "porteiro@exemplo.com", PapelNaEquipe.ORGANIZADOR));
+        verify(equipe, never()).delete(any(MembroDaEquipe.class));
+        verify(convites, never()).convidar(any(), anyString(), anyBoolean(), anyString());
+    }
+
+    @Test
+    @DisplayName("O único organizador não pode virar colaborador: o evento ficaria sem ninguém")
+    void naoRebaixaOUltimoOrganizador() {
+        Usuario lider = new Usuario("Líder", "lider@motoclube.com", "hash");
+        MembroDaEquipe membro = new MembroDaEquipe(eventoPersistido, lider, PapelNaEquipe.ORGANIZADOR, null);
+        when(equipe.buscarNoEvento(1L, 5L)).thenReturn(Optional.of(membro));
+        when(equipe.countByEventoIdAndPapel(1L, PapelNaEquipe.ORGANIZADOR)).thenReturn(1L);
+
+        assertThatThrownBy(() -> servico.mudarPapel(1L, 5L, PapelNaEquipe.COLABORADOR))
+                .isInstanceOf(ServicoDaEquipe.InclusaoRecusada.class)
+                .hasMessageContaining("pelo menos um organizador");
+        assertThat(membro.getPapel()).isEqualTo(PapelNaEquipe.ORGANIZADOR);
+    }
+
+    @Test
+    @DisplayName("Com outro organizador na equipe, um organizador pode virar colaborador")
+    void rebaixaOrganizadorQuandoHaOutro() {
+        Usuario vice = new Usuario("Vice", "vice@motoclube.com", "hash");
+        MembroDaEquipe membro = new MembroDaEquipe(eventoPersistido, vice, PapelNaEquipe.ORGANIZADOR, "Financeiro");
+        when(equipe.buscarNoEvento(1L, 5L)).thenReturn(Optional.of(membro));
+        when(equipe.countByEventoIdAndPapel(1L, PapelNaEquipe.ORGANIZADOR)).thenReturn(2L);
+
+        servico.mudarPapel(1L, 5L, PapelNaEquipe.COLABORADOR);
+
+        assertThat(membro.getPapel()).isEqualTo(PapelNaEquipe.COLABORADOR);
+        assertThat(membro.getFuncao()).isEqualTo("Financeiro");
     }
 }

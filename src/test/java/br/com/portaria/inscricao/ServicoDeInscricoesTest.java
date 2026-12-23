@@ -2,6 +2,7 @@ package br.com.portaria.inscricao;
 
 import br.com.portaria.NaoEncontrado;
 import br.com.portaria.evento.Evento;
+import br.com.portaria.evento.RepositorioDeEventos;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -25,10 +26,13 @@ class ServicoDeInscricoesTest {
     void preparar() {
         repositorio = mock(RepositorioDeInscricoes.class);
         gerador = mock(GeradorDeCodigo.class);
-        servico = new ServicoDeInscricoes(repositorio, gerador);
+        RepositorioDeEventos eventos = mock(RepositorioDeEventos.class);
+        servico = new ServicoDeInscricoes(repositorio, eventos, gerador);
         evento = mock(Evento.class);
         when(evento.getId()).thenReturn(4L);
         when(evento.getCapacidade()).thenReturn(2);
+        // A inscrição relê o evento com trava; aqui, a releitura devolve o mesmo.
+        when(eventos.travar(4L)).thenReturn(Optional.of(evento));
     }
 
     @Test

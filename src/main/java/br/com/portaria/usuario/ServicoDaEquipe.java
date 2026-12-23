@@ -1,6 +1,7 @@
 package br.com.portaria.usuario;
 
 import br.com.portaria.evento.Evento;
+import br.com.portaria.evento.RepositorioDeEventos;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,21 +20,26 @@ import java.util.Optional;
  *
  * Todos os organizadores de um evento têm o mesmo poder. A única regra entre
  * eles é que o evento nunca fica sem nenhum: sem organizador, ninguém mais
- * conseguiria administrá-lo.
+ * conseguiria administrá-lo. Remover e rebaixar contam os organizadores com o
+ * evento travado, para que dois organizadores tirando um ao outro no mesmo
+ * instante não passem juntos pela contagem.
  */
 @Service
 public class ServicoDaEquipe {
 
     private final RepositorioDaEquipe equipe;
+    private final RepositorioDeEventos eventos;
     private final RepositorioDeUsuarios usuarios;
     private final ServicoDeUsuarios servicoDeUsuarios;
     private final ServicoDeRecuperacaoDeSenha convites;
 
     public ServicoDaEquipe(RepositorioDaEquipe equipe,
+                           RepositorioDeEventos eventos,
                            RepositorioDeUsuarios usuarios,
                            ServicoDeUsuarios servicoDeUsuarios,
                            ServicoDeRecuperacaoDeSenha convites) {
         this.equipe = equipe;
+        this.eventos = eventos;
         this.usuarios = usuarios;
         this.servicoDeUsuarios = servicoDeUsuarios;
         this.convites = convites;
@@ -56,6 +62,13 @@ public class ServicoDaEquipe {
 
     /** O saldo de uma cópia de equipe, para a tela contar o que aconteceu. */
     public record ResultadoDaCopia(int incluidos, int jaEstavam, int convidados) {
+    }
+
+    /**
+     * Quem teve o papel trocado. Montado dentro da transação: fora dela, a
+     * conta do membro já não pode ser carregada (open-in-view está desligado).
+     */
+    public record MudancaDePapel(String nome, String email, PapelNaEquipe papel) {
     }
 
     @Transactional(readOnly = true)
@@ -172,13 +185,12 @@ public class ServicoDaEquipe {
      * check-ins que a pessoa registrou continuam atribuídos a ela -- apagar o
      * histórico de quem saiu inutilizaria o próprio registro de presença.
      *
-     * LIMITAÇÃO CONHECIDA: dois organizadores removendo um ao outro no mesmo
-     * instante passam juntos pela contagem e deixam o evento sem organizador.
-     * Exige duas pessoas clicando ao mesmo tempo, uma sobre a outra; fica
-     * registrado aqui, como a capacidade em ServicoDeInscricoes.
+     * A contagem de organizadores acontece com o evento travado: veja a
+     * explicação no topo da classe.
      */
     @Transactional
     public String remover(Long eventoId, Long membroId) {
+        travarEvento(eventoId);
         MembroDaEquipe membro = exigirMembro(eventoId, membroId);
         if (membro.isOrganizador()
                 && equipe.countByEventoIdAndPapel(eventoId, PapelNaEquipe.ORGANIZADOR) <= 1) {
@@ -188,6 +200,34 @@ public class ServicoDaEquipe {
         String email = membro.getUsuario().getEmail();
         equipe.delete(membro);
         return email;
+    }
+
+    /**
+     * Troca o papel de quem já está na equipe, sem remover e incluir de novo:
+     * a função, a conta e o convite pendente ficam como estão.
+     *
+     * Rebaixar o único organizador é recusado pelo mesmo motivo da remoção, e
+     * com a mesma trava. Pedir o papel que a pessoa já tem não muda nada.
+     */
+    @Transactional
+    public MudancaDePapel mudarPapel(Long eventoId, Long membroId, PapelNaEquipe novoPapel) {
+        travarEvento(eventoId);
+        MembroDaEquipe membro = exigirMembro(eventoId, membroId);
+        Usuario pessoa = membro.getUsuario();
+        if (membro.getPapel() != novoPapel) {
+            if (membro.isOrganizador()
+                    && equipe.countByEventoIdAndPapel(eventoId, PapelNaEquipe.ORGANIZADOR) <= 1) {
+                throw new InclusaoRecusada("Todo evento precisa de pelo menos um organizador. "
+                        + "Torne outra pessoa organizadora antes de mudar o papel de " + pessoa.getNome() + ".");
+            }
+            membro.mudarPapel(novoPapel);
+        }
+        return new MudancaDePapel(pessoa.getNome(), pessoa.getEmail(), novoPapel);
+    }
+
+    private void travarEvento(Long eventoId) {
+        eventos.travar(eventoId)
+                .orElseThrow(() -> new InclusaoRecusada("Este evento não existe mais."));
     }
 
     private MembroDaEquipe exigirMembro(Long eventoId, Long membroId) {

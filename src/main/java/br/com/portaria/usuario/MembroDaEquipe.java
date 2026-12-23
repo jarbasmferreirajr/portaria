@@ -59,6 +59,11 @@ public class MembroDaEquipe {
         this.criadoEm = LocalDateTime.now(Fuso.BRASILIA);
     }
 
+    /** Troca o papel. Quem pode trocar, e quando, é regra de ServicoDaEquipe. */
+    void mudarPapel(PapelNaEquipe novoPapel) {
+        this.papel = novoPapel;
+    }
+
     public boolean isOrganizador() {
         return papel == PapelNaEquipe.ORGANIZADOR;
     }

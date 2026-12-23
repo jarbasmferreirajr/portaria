@@ -2,6 +2,7 @@ package br.com.portaria.inscricao;
 
 import br.com.portaria.NaoEncontrado;
 import br.com.portaria.evento.Evento;
+import br.com.portaria.evento.RepositorioDeEventos;
 import br.com.portaria.usuario.Usuario;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -22,10 +23,13 @@ public class ServicoDeInscricoes {
     private static final String MENSAGEM_EMAIL_REPETIDO = "Este e-mail já possui inscrição neste evento.";
 
     private final RepositorioDeInscricoes inscricoes;
+    private final RepositorioDeEventos eventos;
     private final GeradorDeCodigo geradorDeCodigo;
 
-    public ServicoDeInscricoes(RepositorioDeInscricoes inscricoes, GeradorDeCodigo geradorDeCodigo) {
+    public ServicoDeInscricoes(RepositorioDeInscricoes inscricoes, RepositorioDeEventos eventos,
+                               GeradorDeCodigo geradorDeCodigo) {
         this.inscricoes = inscricoes;
+        this.eventos = eventos;
         this.geradorDeCodigo = geradorDeCodigo;
     }
 
@@ -39,11 +43,11 @@ public class ServicoDeInscricoes {
     /**
      * Cria a inscrição e devolve o código de acesso.
      *
-     * LIMITAÇÃO CONHECIDA (está no backlog): a checagem de capacidade abaixo é um
-     * check-then-act -- duas requisições simultâneas para a última vaga podem
-     * passar juntas. A correção planejada é uma trava pessimista no evento ou uma
-     * coluna de vagas com atualização condicional. Mantido simples nesta entrega,
-     * e registrado aqui de propósito para não passar por descuido.
+     * A capacidade é conferida com o evento TRAVADO. Contar os inscritos e
+     * depois gravar seria um check-then-act: duas requisições simultâneas para
+     * a última vaga contariam o mesmo número e passariam juntas. Com a trava,
+     * a segunda espera a primeira terminar e já conta a inscrição dela. A trava
+     * dura só esta transação e vale só para este evento.
      *
      * O e-mail, ao contrário, não depende só da checagem: o banco tem a
      * restrição única (evento, e-mail), e por isso ele é gravado normalizado.
@@ -58,22 +62,24 @@ public class ServicoDeInscricoes {
     @Transactional
     public Inscricao inscrever(Evento evento, String nome, String email, String telefone,
                                String motoclube, String cidade) {
-        if (evento.isEncerrado()) {
+        Evento travado = eventos.travar(evento.getId())
+                .orElseThrow(() -> new NaoEncontrado("Evento não encontrado: " + evento.getId()));
+        if (travado.isEncerrado()) {
             throw new InscricaoRecusada("As inscrições para este evento foram encerradas.");
         }
-        long jaInscritos = inscricoes.countByEventoId(evento.getId());
-        if (jaInscritos >= evento.getCapacidade()) {
+        long jaInscritos = inscricoes.countByEventoId(travado.getId());
+        if (jaInscritos >= travado.getCapacidade()) {
             throw new InscricaoRecusada("As vagas para este evento se esgotaram.");
         }
         String emailNormalizado = Usuario.normalizarEmail(email);
-        if (inscricoes.existsByEventoIdAndEmailIgnoreCase(evento.getId(), emailNormalizado)) {
+        if (inscricoes.existsByEventoIdAndEmailIgnoreCase(travado.getId(), emailNormalizado)) {
             throw new InscricaoRecusada(MENSAGEM_EMAIL_REPETIDO);
         }
         String codigo = geradorDeCodigo.gerar();
         try {
             // saveAndFlush, e não save: o INSERT precisa acontecer aqui dentro,
             // para que a violação da restrição seja capturada por este bloco.
-            return inscricoes.saveAndFlush(new Inscricao(evento, nome, emailNormalizado,
+            return inscricoes.saveAndFlush(new Inscricao(travado, nome, emailNormalizado,
                     telefone, motoclube, cidade, codigo));
         } catch (DataIntegrityViolationException violacao) {
             if (violouRestricaoDeEmail(violacao)) {

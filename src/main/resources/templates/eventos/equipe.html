@@ -39,6 +39,38 @@
 
                     <div class="pessoa-acoes">
 
+                        <!-- Trocar o papel sem remover e incluir de novo. Quem rebaixa
+                             a si mesmo confirma antes, porque perde a administração do
+                             evento no mesmo instante e não consegue desfazer sozinho. -->
+                        <th:block th:with="euMesmo=${usuarioAutenticado != null and m.usuario.id == usuarioAutenticado.id}">
+                            <form th:unless="${euMesmo and m.organizador}"
+                                  th:action="@{/eventos/{e}/equipe/{m}/papel(e=${evento.id},m=${m.id})}"
+                                  method="post" class="forma-inline">
+                                <input type="hidden" name="papel" th:value="${m.organizador} ? 'COLABORADOR' : 'ORGANIZADOR'">
+                                <button type="submit" class="botao-secundario botao-mini"
+                                        th:text="${m.organizador} ? 'Tornar colaborador' : 'Tornar organizador'">Tornar organizador</button>
+                            </form>
+                            <details class="confirmar" th:if="${euMesmo and m.organizador}">
+                                <summary>Tornar colaborador</summary>
+                                <div class="confirmar-caixa">
+                                    <p>
+                                        Deixar de ser organizador? Você continua na portaria deste
+                                        evento, mas perde a administração dele e da equipe. Só outro
+                                        organizador consegue devolver o papel.
+                                    </p>
+                                    <div class="confirmar-acoes">
+                                        <form th:action="@{/eventos/{e}/equipe/{m}/papel(e=${evento.id},m=${m.id})}"
+                                              method="post" class="forma-inline">
+                                            <input type="hidden" name="papel" value="COLABORADOR">
+                                            <button type="submit" class="perigo">Sim, tornar colaborador</button>
+                                        </form>
+                                        <button type="button" class="botao-secundario"
+                                                onclick="this.closest('details').open = false">Não</button>
+                                    </div>
+                                </div>
+                            </details>
+                        </th:block>
+
                         <form th:unless="${m.usuario.acessoDefinido}"
                               th:action="@{/eventos/{e}/equipe/{m}/reenviar-convite(e=${evento.id},m=${m.id})}"
                               method="post" class="forma-inline">
@@ -112,6 +144,7 @@
                     Cada pessoa da equipe tem conta própria: é assim que o sistema
                     registra quem liberou a entrada de cada participante. Todos os
                     organizadores têm o mesmo poder, e o evento nunca fica sem nenhum.
+                    O papel pode ser trocado depois, na lista da equipe.
                 </p>
             </form>
         </div>

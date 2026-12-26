@@ -183,3 +183,14 @@ A avaliação tem sido por demonstração funcional, e a da Sprint 1 cabe em pou
 minutos: rodar o `terraform apply`, abrir o endereço HTTPS no celular, entrar e
 registrar uma entrada, mostrar o alerta de orçamento e a suíte verde no GitHub,
 e terminar com o `terraform destroy`.
+
+---
+
+## 5. Ao receber o calendário das sprints
+
+Pendências para quando os professores divulgarem as datas de 2027.1:
+
+- [ ] Criar no GitHub um milestone por sprint ("Sprint 1 · 2027.1" até
+      "Sprint 5"), com a data de entrega de cada uma.
+- [ ] Marcar cada issue com o milestone dela, seguindo o roteiro da seção 3.
+- [ ] Conferir se o roteiro cabe no calendário e ajustar a ordem, se preciso.

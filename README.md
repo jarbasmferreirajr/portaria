@@ -11,6 +11,8 @@ Integrador II, em 2027.1.
   como usar o sistema, tela a tela, para organizador, colaborador e participante.
 - [Arquitetura](docs/arquitetura.md): diagramas do fluxo de check-in, do modelo de
   dados, das dependências entre pacotes e dos perfis de execução.
+- [Plano do PI-II](docs/plano-pi-ii.md): a direção de 2027.1 (um servidor, dois
+  clientes), o roteiro das sprints e a proposta da Sprint 1.
 - Este README: instalação, decisões técnicas e o que ficou para o PI-II.
 
 ---
@@ -385,6 +387,15 @@ projeto separado, CORS, autenticação por token, build próprio e estado
 duplicado: cada tela viraria duas tarefas. O htmx entrega a interatividade
 necessária (o painel de portaria se atualiza sem recarregar) mantendo um único
 artefato de implantação.
+
+**Um servidor, dois clientes** *(decidido para o PI-II)*. O sistema continua na
+web e ganha um app instalável, para quem prefere ter o aplicativo no celular.
+Os dois falam com o mesmo servidor, as mesmas regras e o mesmo banco; não são
+dois sistemas. A decisão anterior continua valendo para quase tudo: só a tela
+do portão vira um cliente local, porque é a única que precisa funcionar sem
+rede, e só ela paga o custo listado acima (API com token, build próprio). O
+detalhamento, com o que esse modelo exige e a ordem das sprints, está no
+[Plano do PI-II](docs/plano-pi-ii.md).
 
 **Idempotência garantida no banco, não só no código.** A tabela `check_in` tem
 `UNIQUE (inscricao_id)`. Uma consulta prévia cobre o caso comum; a restrição
@@ -967,3 +978,5 @@ Deliberadamente fora desta entrega. Cada item tem justificativa de domínio, nã
 | **Comprovante conforme o tipo de evento** | Certificado com carga horária (acadêmico), comprovante simples (cultural), nenhum. Variação por polimorfismo, não por condicional. |
 | **Mostrar quem registrou cada entrada** | A coluna `registrado_por` de `check_in` é gravada a cada leitura e nunca exibida. Com vários operadores no portão, é o dado que responde "quem liberou esta pessoa?". |
 | **Retenção de dados / LGPD** | Definir base legal e prazo de descarte dos dados pessoais coletados. |
+| **API da portaria** | O app do operador não usa a sessão do navegador. Precisa de um contrato próprio, com token, para consultar códigos, registrar entradas e sincronizar a fila. |
+| **App do operador** | Quem prefere app instalado ganha um, com a tela do portão funcionando sem rede e a leitura de QR pela câmera nativa. Mesmo servidor e mesmas regras da web. Android no PI-II; o iOS exige macOS e conta paga da Apple, e fica para depois sem reescrever código. |

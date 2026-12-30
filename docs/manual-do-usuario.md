@@ -293,7 +293,9 @@ no celular, com uma mão, à noite.
 
 O organizador abre o painel pela página do evento, no botão **Abrir painel de
 portaria**. O colaborador toca no nome do evento na tela de eventos e cai direto
-no painel.
+no painel. Para sair, o link no alto da tela leva o organizador de volta à
+página do evento (**Voltar ao evento**) e o colaborador à tela de eventos
+(**Eventos**).
 
 ![Painel de portaria aguardando o próximo código](imagens/manual/08-portaria-aguardando.jpg)
 

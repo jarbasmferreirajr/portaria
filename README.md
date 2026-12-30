@@ -248,7 +248,7 @@ Se vier `nenhuma resposta`, o passo 1 não funcionou, e não adianta seguir.
 .\mvnw.cmd clean test
 ```
 
-Esperado: `Tests run: 78, Failures: 0, Errors: 0`.
+Esperado: `Tests run: 79, Failures: 0, Errors: 0`.
 
 **4. Subir a aplicação**
 
@@ -900,7 +900,7 @@ ambiente para o PI-II.
 
 O PI-I foi apresentado em 02/12/2026. Entre a nota e a Sprint 1 do PI-II, o
 projeto passou por uma revisão interna, com tudo coberto por testes: a suíte foi
-de 34 para 78.
+de 34 para 79.
 
 **Correções.** O fuso de Brasília virou uma constante única, `Fuso`, usada por
 todo horário do sistema, inclusive dois pontos que tinham ficado sem fuso. Link

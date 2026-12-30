@@ -159,6 +159,23 @@ class AcessoAosEventosTest {
     }
 
     @Test
+    @DisplayName("O voltar da portaria leva cada papel a uma tela que ele pode abrir")
+    void voltarDaPortariaRespeitaOPapel() throws Exception {
+        String paginaDoEvento = "href=\"" + rota("") + "\"";
+
+        // Organizador volta à página do evento.
+        mvc.perform(get(rota("/checkin")).with(user(liderA)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(paginaDoEvento)));
+
+        // Colaborador volta à lista: a página do evento lhe daria 403.
+        mvc.perform(get(rota("/checkin")).with(user(porteiroA)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"/eventos\"")))
+                .andExpect(content().string(not(containsString(paginaDoEvento))));
+    }
+
+    @Test
     @DisplayName("Sem login, qualquer rota do evento leva à tela de entrada")
     void anonimoVaiParaOLogin() throws Exception {
         mvc.perform(get(rota("")))

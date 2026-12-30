@@ -7,6 +7,12 @@
 
 <div class="container" id="conteudo">
 
+    <!-- Fora do fragmento do htmx, para não ser trocado a cada leitura. O
+         organizador volta à página do evento; o colaborador não tem acesso a
+         ela e volta à lista de eventos. -->
+    <a class="voltar" th:if="${organizador}" th:href="@{/eventos/{id}(id=${evento.id})}">Voltar ao evento</a>
+    <a class="voltar" th:unless="${organizador}" th:href="@{/eventos}">Eventos</a>
+
     <!-- O atributo data-resultado é como o JavaScript descobre o que acabou de
          acontecer sem precisar interpretar o texto da tela. O htmx troca este
          bloco inteiro a cada leitura, e o atributo vem junto. -->

@@ -1,5 +1,6 @@
 package br.com.portaria.checkin;
 
+import br.com.portaria.evento.EquipesDosEventos;
 import br.com.portaria.evento.Evento;
 import br.com.portaria.evento.ServicoDeEventos;
 import br.com.portaria.inscricao.ServicoDeInscricoes;
@@ -26,18 +27,24 @@ public class ControladorDeCheckIn {
     private final ServicoDeInscricoes inscricoes;
     private final ServicoDeCheckIn servicoDeCheckIn;
     private final RepositorioDeCheckIns checkIns;
+    private final EquipesDosEventos equipes;
 
     public ControladorDeCheckIn(ServicoDeEventos eventos, ServicoDeInscricoes inscricoes,
-                                ServicoDeCheckIn servicoDeCheckIn, RepositorioDeCheckIns checkIns) {
+                                ServicoDeCheckIn servicoDeCheckIn, RepositorioDeCheckIns checkIns,
+                                EquipesDosEventos equipes) {
         this.eventos = eventos;
         this.inscricoes = inscricoes;
         this.servicoDeCheckIn = servicoDeCheckIn;
         this.checkIns = checkIns;
+        this.equipes = equipes;
     }
 
     @GetMapping
-    public String painel(@PathVariable Long id, Model modelo) {
+    public String painel(@PathVariable Long id, Authentication autenticado, Model modelo) {
         preencherPainel(id, modelo);
+        // Decide para onde o "voltar" leva: a página do evento é só de
+        // organizador, e o colaborador que clicasse nela receberia 403.
+        modelo.addAttribute("organizador", equipes.organiza(id, autenticado.getName()));
         return "checkin/painel";
     }
 

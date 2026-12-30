@@ -75,7 +75,7 @@ de implementação:
 |---|---|---|
 | **Uma só fonte da verdade** | Web e app registrando no mesmo evento | Quem decide é sempre o servidor. As travas e restrições únicas do PI-I passam a valer para os dois clientes sem mudar. |
 | **Reenvio sem duplicar** | A rede cai no meio da sincronização e o app manda de novo | O check-in já é idempotente (`UNIQUE (inscricao_id)`); a API devolve "já registrado" em vez de erro. |
-| **Dois horários** | Entrada lida offline às 20h e enviada às 22h | Guardar os dois: quando o aparelho leu e quando o servidor recebeu. Conflito entre portões resolve pela leitura mais antiga. |
+| **Dois horários** | Entrada lida offline às 20h e enviada às 22h | Guardar os dois: quando o aparelho leu e quando o servidor recebeu. A política para leituras do mesmo código em portões diferentes é decidida na Sprint 3 (ver "Cuidados já identificados"). |
 | **Consistência eventual** | Sem rede, o app trabalha com a lista baixada antes | O app sabe dizer "não reconheço, pode ser inscrição nova" em vez de barrar; o código assinado por HMAC (backlog) deixa validar sem a lista. |
 | **Autenticação sem sessão** | O app não usa o cookie de sessão do navegador | API com token, por operador. Cada entrada continua atribuída a quem leu. |
 | **HTTPS** | Câmera do navegador e app falando com o servidor | Servidor público com certificado. É pré-requisito de quase tudo, e por isso vem primeiro. |
@@ -86,10 +86,10 @@ de implementação:
 
 | Sprint | Tema | Issues | Por que nesta ordem |
 |---|---|---|---|
-| **1** | Fundação na nuvem | #5, integração contínua | Tudo depende de um servidor público com HTTPS: a câmera, o app e a própria demonstração final. É também a parte com mais incógnitas (custo, domínio, certificado), e é melhor descobri-las cedo. |
-| **2** | API da portaria e cadastro no portão | API, #11, #1 | O app precisa de um contrato antes de existir. O #11 decide como o operador fica gravado, e a API grava exatamente isso. O #1 é a prioridade máxima do domínio e entra cedo, na versão com rede. |
+| **1** | Fundação na nuvem | #5, #16 | Tudo depende de um servidor público com HTTPS: a câmera, o app e a própria demonstração final. É também a parte com mais incógnitas (custo, domínio, certificado), e é melhor descobri-las cedo. |
+| **2** | API da portaria e cadastro no portão | #14, #11, #1 | O app precisa de um contrato antes de existir. O #11 decide como o operador fica gravado, e a API grava exatamente isso. O #1 é a prioridade máxima do domínio e entra cedo, na versão com rede. |
 | **3** | Portão offline no navegador | #4, #3 | O coração do PI-II: fila local, sincronização, os dois horários. Feito como página independente (PWA), já funciona no navegador antes de existir app. A leitura de QR pela câmera entra aqui, na versão web. |
-| **4** | App do operador (Android) | App, #3 nativo | O Capacitor embrulha a mesma tela da Sprint 3, sem retrabalho, e troca a leitura da câmera pelo leitor nativo. iOS fica fora: ver a seção 1. |
+| **4** | App do operador (Android) | #15, #3 nativo | O Capacitor embrulha a mesma tela da Sprint 3, sem retrabalho, e troca a leitura da câmera pelo leitor nativo. iOS fica fora: ver a seção 1. |
 | **5** | Domínio e fechamento | #2, #8, apresentação | Presença por dia e check-in coletivo completam o fluxo do portão. O resto da sprint é para o vídeo tutorial e os slides da apresentação. |
 
 **Fora do roteiro, por enquanto:** #9 (limite de pedidos), #10 (comprovante por
@@ -99,6 +99,24 @@ PostgreSQL 19) é manutenção e entra quando a ferramenta liberar.
 **Os dois clientes estão na ordem certa.** Até a Sprint 3, tudo o que é
 construído serve à web e ao app. Se o tempo apertar, a Sprint 4 pode encolher
 sem deixar nada pela metade: a tela offline já funciona instalada como PWA.
+
+### Cuidados já identificados
+
+Pontos levantados em revisão do plano, para não serem descobertos tarde:
+
+- **Sprint 2, segunda cadeia de segurança.** Hoje há uma só cadeia, com sessão,
+  CSRF e redirecionamento para `/login`. A API precisa de outra, só para
+  `/api/**` e avaliada antes: sem sessão, sem CSRF, respondendo 401 e 403 em
+  JSON, e com CORS liberado só para a origem do app.
+- **Sprint 2, o contrato já nasce com o dia.** A #2 (presença por dia) muda a
+  unicidade do check-in de "uma por inscrição" para "uma por inscrição e dia".
+  Se a API e a fila offline forem desenhadas sem o dia, a Sprint 5 quebra as
+  duas. O campo `dia` entra no contrato desde a Sprint 2, mesmo opcional.
+- **Sprint 3, política de conflito.** Hoje vale a primeira gravação
+  (`UNIQUE (inscricao_id)`). Se uma leitura offline mais antiga chegar depois,
+  as opções são atualizar o horário do registro existente ou manter um
+  histórico de leituras; a escolha é da Sprint 3. Nos dois casos, com uma
+  tolerância para o relógio do aparelho, que pode estar errado.
 
 ---
 
@@ -112,8 +130,8 @@ push no GitHub.
 
 ### Escopo
 
-1. **Repositório de infraestrutura** com Terraform, separado do repositório da
-   aplicação.
+1. **Repositório de infraestrutura (#5)** com Terraform, separado do
+   repositório da aplicação: ciclo de vida, permissões e histórico próprios.
 2. **Arquitetura mínima**, decidida no início da sprint. As candidatas:
 
    | Opção | A favor | Contra |
@@ -124,6 +142,13 @@ push no GitHub.
 
    A proposta é começar pela primeira, com o certificado emitido no próprio
    servidor, e trocar só se a sprint mostrar um motivo.
+
+   Um cuidado vale para todas: cada `terraform apply` cria um IP público novo.
+   Com um subdomínio gratuito que muda junto com o IP, cada subida emitiria um
+   certificado novo, e o Let's Encrypt limita as emissões. As saídas são um
+   domínio próprio barato, com o registro DNS atualizado pelo Terraform, ou o
+   certificado guardado fora da instância; nos testes, o ambiente de
+   homologação do Let's Encrypt, que não conta no limite.
 3. **Ligar para usar, destruir depois.** A economia vem do próprio Terraform:
    `terraform apply` antes de um teste ou demonstração, `terraform destroy`
    depois. Os dados que precisam sobreviver ao destroy (o evento de
@@ -132,9 +157,19 @@ push no GitHub.
    de ambiente, nunca no repositório.
 5. **Alerta de custo** (AWS Budgets) criado pelo próprio Terraform, com aviso
    por e-mail antes de o voucher acabar.
-6. **Integração contínua:** GitHub Actions rodando a suíte a cada push. A
+6. **Nenhuma conta com senha pública.** Hoje o `DadosIniciais` roda em todo
+   perfil fora dos testes e cria `admin@portaria.local` com a senha que está no
+   README. Num banco novo na internet, isso seria uma porta aberta. A semente
+   passa a depender de uma propriedade: ligada em `dev` e no `postgres` local,
+   desligada em produção, onde o primeiro organizador se cadastra pela tela.
+7. **Endereço do sistema fixo.** Os links dos e-mails (convite, cadastro,
+   recuperação, comprovante) são montados a partir da requisição. Atrás de um
+   proxy, sairiam com `http://`; e um `Host` forjado faria a vítima receber um
+   link verdadeiro apontando para outro domínio. Em produção, os cinco
+   controladores passam a usar uma propriedade fixa, `portaria.url-base`.
+8. **Integração contínua (#16):** GitHub Actions rodando a suíte a cada push. A
    implantação automática fica fora desta sprint.
-7. **Documentação:** diagrama da infraestrutura no `arquitetura.md` e o passo a
+9. **Documentação:** diagrama da infraestrutura no `arquitetura.md` e o passo a
    passo para subir e derrubar no README.
 
 ### Critérios de aceite
@@ -144,6 +179,10 @@ push no GitHub.
 - O Flyway aplica todas as migrações no banco novo, sem SQL escrito para ele.
 - `terraform destroy` remove tudo, e nada fica cobrando.
 - O alerta de orçamento existe e já disparou um aviso de teste.
+- Um banco novo em produção sobe sem nenhuma conta, e o primeiro organizador
+  entra pelo cadastro público.
+- Os links dos e-mails saem com `https://` e o domínio oficial, mesmo com um
+  cabeçalho `Host` forjado na requisição.
 - A suíte roda no GitHub Actions e aparece verde no repositório.
 
 ### Fora da Sprint 1
@@ -173,7 +212,7 @@ mesmo sistema do PI-I, só que no ar.
 | Risco | Mitigação |
 |---|---|
 | Custo passar do voucher | Alerta de orçamento, destroy depois de cada uso, nada ligado sem motivo |
-| Domínio e certificado | Começar com um subdomínio gratuito que aponta para o IP e aceita certificado; domínio próprio é opcional |
+| Domínio e certificado | IP muda a cada subida: domínio próprio com DNS pelo Terraform, ou certificado guardado fora da instância; homologação do Let's Encrypt nos testes |
 | Dados perdidos no destroy | Semente do evento de demonstração e backup antes de destruir |
 | Sprint grande demais | A integração contínua é o item que sai primeiro, se faltar tempo |
 

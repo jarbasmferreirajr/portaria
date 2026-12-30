@@ -3,6 +3,7 @@ package br.com.portaria.configuracao;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -97,7 +98,10 @@ public class ConfiguracaoSeguranca {
                 .permitAll()
             )
             .logout(saida -> saida
-                .logoutRequestMatcher(caminho.matcher("/logout"))
+                // Só POST. Com o caminho sozinho, o matcher aceitaria qualquer
+                // método, e um link ou uma imagem em outro site deslogaria quem
+                // abrisse a página: o CSRF não protege requisições GET.
+                .logoutRequestMatcher(caminho.matcher(HttpMethod.POST, "/logout"))
                 .logoutSuccessUrl("/login?saiu")
                 .permitAll()
             );

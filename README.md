@@ -248,7 +248,7 @@ Se vier `nenhuma resposta`, o passo 1 não funcionou, e não adianta seguir.
 .\mvnw.cmd clean test
 ```
 
-Esperado: `Tests run: 75, Failures: 0, Errors: 0`.
+Esperado: `Tests run: 78, Failures: 0, Errors: 0`.
 
 **4. Subir a aplicação**
 
@@ -900,7 +900,7 @@ ambiente para o PI-II.
 
 O PI-I foi apresentado em 02/12/2026. Entre a nota e a Sprint 1 do PI-II, o
 projeto passou por uma revisão interna, com tudo coberto por testes: a suíte foi
-de 34 para 75.
+de 34 para 78.
 
 **Correções.** O fuso de Brasília virou uma constante única, `Fuso`, usada por
 todo horário do sistema, inclusive dois pontos que tinham ficado sem fuso. Link
@@ -949,6 +949,14 @@ acima, a tela de inscrição recusada mostrando "1 vagas restantes" logo acima d
 telas do organizador dentro do pacote `evento`, fechando um ciclo entre pacotes
 que a documentação dizia não existir, e rotas da equipe sem teste de acesso
 negado. Os três foram corrigidos, e as rotas ganharam teste.
+
+**Segunda revisão, com o olho na internet.** O logout aceitava `GET`, e um link
+ou uma imagem em outro site deslogaria quem abrisse a página; agora só `POST`
+encerra a sessão. O CSV dos inscritos passou a neutralizar também tabulação e
+retorno de carro no início dos campos. Os pontos que só pesam com o sistema no
+ar (a conta padrão semeada, os links montados a partir do `Host` e o
+certificado a cada subida) entraram no escopo da Sprint 1 do
+[Plano do PI-II](docs/plano-pi-ii.md).
 
 **Trocar o papel na equipe.** Colaborador vira organizador, e o contrário, sem
 remover e incluir de novo: a função, a conta e o convite ficam como estão.

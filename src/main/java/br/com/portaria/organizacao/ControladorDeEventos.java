@@ -260,10 +260,14 @@ public class ControladorDeEventos {
                 .collect(Collectors.toMap(c -> c.getInscricao().getId(), CheckIn::getRegistradoEm));
     }
 
-    /** Escapa um valor para CSV e neutraliza o que a planilha leria como fórmula. */
+    /**
+     * Escapa um valor para CSV e neutraliza o que a planilha leria como fórmula.
+     * Os seis caracteres são os que a OWASP lista como início de fórmula: os
+     * quatro operadores e também tabulação e retorno de carro.
+     */
     private static String campo(String valor) {
         String texto = valor == null ? "" : valor;
-        if (!texto.isEmpty() && "=+-@".indexOf(texto.charAt(0)) >= 0) {
+        if (!texto.isEmpty() && "=+-@\t\r".indexOf(texto.charAt(0)) >= 0) {
             texto = "'" + texto;
         }
         return '"' + texto.replace("\"", "\"\"") + '"';

@@ -10,6 +10,7 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 /**
@@ -17,6 +18,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
  * login, então esta página não pode exigir autenticação.
  */
 @Controller
+@RequestMapping("/cadastro")
 public class ControladorDeCadastro {
 
     private static final String PAGINA = "conta/cadastro";
@@ -44,7 +46,7 @@ public class ControladorDeCadastro {
         public void setEmail(String email) { this.email = email; }
     }
 
-    @GetMapping("/cadastro")
+    @GetMapping
     public String abrir(Model modelo) {
         if (!modelo.containsAttribute("formulario")) {
             modelo.addAttribute("formulario", new FormularioCadastro());
@@ -52,7 +54,7 @@ public class ControladorDeCadastro {
         return PAGINA;
     }
 
-    @PostMapping("/cadastro")
+    @PostMapping
     public String cadastrar(@ModelAttribute("formulario") @Valid FormularioCadastro formulario,
                             BindingResult erros) {
         if (erros.hasErrors()) {

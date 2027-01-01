@@ -112,11 +112,22 @@ Pontos levantados em revisão do plano, para não serem descobertos tarde:
   unicidade do check-in de "uma por inscrição" para "uma por inscrição e dia".
   Se a API e a fila offline forem desenhadas sem o dia, a Sprint 5 quebra as
   duas. O campo `dia` entra no contrato desde a Sprint 2, mesmo opcional.
+- **Sprint 2, um contrato de erro só.** As recusas de regra de negócio hoje são
+  exceções aninhadas em cada serviço (`AlteracaoRecusada`, `InscricaoRecusada`,
+  `InclusaoRecusada`, `OperacaoRecusada`, `TokenInvalido`), e cada controlador
+  web as trata por conta própria. Para a API, elas ganham uma base comum e um
+  `@RestControllerAdvice` que devolve sempre o mesmo formato de erro em JSON,
+  para o app tratar qualquer recusa do mesmo jeito.
 - **Sprint 3, política de conflito.** Hoje vale a primeira gravação
   (`UNIQUE (inscricao_id)`). Se uma leitura offline mais antiga chegar depois,
   as opções são atualizar o horário do registro existente ou manter um
   histórico de leituras; a escolha é da Sprint 3. Nos dois casos, com uma
   tolerância para o relógio do aparelho, que pode estar errado.
+- **Sprint 3, as fichas de estilo num arquivo próprio.** Cores, espaços,
+  tipografia e raios vivem hoje no começo do `app.css`. A tela offline precisa
+  do mesmo visual sem carregar o resto das telas do servidor, então as fichas
+  vão para um `tokens.css`, usado pelas duas. Assim a web e o app não mantêm
+  duas paletas que podem divergir.
 
 ---
 

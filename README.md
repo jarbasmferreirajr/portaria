@@ -771,8 +771,12 @@ normalmente, porque são SQL padrão desde a primeira sprint: em 23/12/2026, num
 
 A atualização para o Spring Boot 4.2.0, em 08/12/2026, trouxe o Flyway 12.11.0 e
 o aviso continuou: essa versão também verifica só até o PostgreSQL 18. O 4.2.1,
-em 20/12/2026, manteve o mesmo Flyway, então nada mudou. O aviso some sozinho
-quando a BOM passar a trazer um Flyway que cubra o 19.
+em 20/12/2026, manteve o mesmo Flyway, então nada mudou. Na última conferência,
+em 30/12/2026, nenhuma versão do Flyway (a mais recente era a 13.15.0) cobria
+ainda o 19. O aviso some quando a BOM trouxer um Flyway que cubra o 19, ou antes,
+se a versão for fixada no `pom.xml`. O acompanhamento está na issue #6: uma
+conferência agendada todo mês e, a partir da Sprint 1, a CI (#16) rodando a
+suíte contra um `postgres:19`, que mostra o aviso no log de cada execução.
 
 ### Credenciais
 
@@ -908,7 +912,9 @@ de evento ou de inscrição inexistente responde 404, numa página de erro próp
 no lugar da Whitelabel do Spring. O e-mail da inscrição é gravado normalizado, e
 duas inscrições simultâneas com o mesmo endereço recebem a recusa normal, e não
 um erro 500. A confirmação confere se o código é do evento do link, e o
-formulário público fecha quando as vagas acabam.
+formulário público fecha quando as vagas acabam. O painel de portaria ganhou o
+link de voltar, que leva o organizador à página do evento e o colaborador à
+lista de eventos, porque a página do evento lhe daria 403.
 
 **E-mail depois do commit, em segundo plano.** Ver "Nenhuma resposta revela quem
 tem conta", em Decisões de arquitetura.
@@ -973,18 +979,21 @@ da URL.
 ## Backlog priorizado
 
 Deliberadamente fora desta entrega. Cada item tem justificativa de domínio, não
-é lista de desejos:
+é lista de desejos, e uma issue no GitHub. A ordem em que entram está no
+[Plano do PI-II](docs/plano-pi-ii.md); a infraestrutura (#5), a integração
+contínua (#16) e o Flyway (#6) são issues de implantação e manutenção, fora
+desta tabela.
 
 | Item | Por quê |
 |---|---|
-| **Cadastro na portaria** *(prioridade máxima)* | Inscrição tardia no dia do evento é prática comum, não exceção. Hoje quem chega sem inscrição não entra no sistema. |
-| **Check-in por dia de evento** | Encontro de dois dias precisa distinguir quem veio no sábado de quem veio no domingo. Uma presença por inscrição não representa isso. |
-| **Check-in coletivo** | Caravana chega com 12 pessoas; a fila não pode parar. |
-| **Fila offline** (IndexedDB + código assinado por HMAC) | Encontro acontece em pátio e área rural, onde não há sinal confiável. |
-| **QR code** | Camada sobre o código curto. Exige HTTPS: a câmera do navegador só funciona em contexto seguro. |
-| **Limite de pedidos** | Cadastro e recuperação de senha mandam e-mail para o endereço digitado, sem limite. Contas nunca confirmadas não dão acesso a nada, mas as mensagens chegam a quem não pediu. Limitar por origem é trabalho da implantação na AWS. |
-| **Comprovante conforme o tipo de evento** | Certificado com carga horária (acadêmico), comprovante simples (cultural), nenhum. Variação por polimorfismo, não por condicional. |
-| **Mostrar quem registrou cada entrada** | A coluna `registrado_por` de `check_in` é gravada a cada leitura e nunca exibida. Com vários operadores no portão, é o dado que responde "quem liberou esta pessoa?". |
-| **Retenção de dados / LGPD** | Definir base legal e prazo de descarte dos dados pessoais coletados. |
-| **API da portaria** | O app do operador não usa a sessão do navegador. Precisa de um contrato próprio, com token, para consultar códigos, registrar entradas e sincronizar a fila. |
-| **App do operador** | Quem prefere app instalado ganha um, com a tela do portão funcionando sem rede e a leitura de QR pela câmera nativa. Mesmo servidor e mesmas regras da web. Android no PI-II; o iOS exige macOS e conta paga da Apple, e fica para depois sem reescrever código. |
+| **Cadastro na portaria** *(prioridade máxima)* (#1) | Inscrição tardia no dia do evento é prática comum, não exceção. Hoje quem chega sem inscrição não entra no sistema. |
+| **Check-in por dia de evento** (#2) | Encontro de dois dias precisa distinguir quem veio no sábado de quem veio no domingo. Uma presença por inscrição não representa isso. |
+| **Check-in coletivo** (#8) | Caravana chega com 12 pessoas; a fila não pode parar. |
+| **Fila offline** (IndexedDB + código assinado por HMAC) (#4) | Encontro acontece em pátio e área rural, onde não há sinal confiável. |
+| **QR code** (#3) | Camada sobre o código curto. Exige HTTPS: a câmera do navegador só funciona em contexto seguro. |
+| **Limite de pedidos** (#9) | Cadastro e recuperação de senha mandam e-mail para o endereço digitado, sem limite, e o login aceita tentativas sem limite. Contas nunca confirmadas não dão acesso a nada, mas as mensagens chegam a quem não pediu. Limitar por origem é trabalho da implantação na AWS. |
+| **Comprovante conforme o tipo de evento** (#10) | Certificado com carga horária (acadêmico), comprovante simples (cultural), nenhum. Variação por polimorfismo, não por condicional. |
+| **Mostrar quem registrou cada entrada** (#11) | A coluna `registrado_por` de `check_in` é gravada a cada leitura e nunca exibida. Com vários operadores no portão, é o dado que responde "quem liberou esta pessoa?". |
+| **Retenção de dados / LGPD** (#12) | Definir base legal e prazo de descarte dos dados pessoais coletados. |
+| **API da portaria** (#14) | O app do operador não usa a sessão do navegador. Precisa de um contrato próprio, com token, para consultar códigos, registrar entradas e sincronizar a fila. |
+| **App do operador** (#15) | Quem prefere app instalado ganha um, com a tela do portão funcionando sem rede e a leitura de QR pela câmera nativa. Mesmo servidor e mesmas regras da web. Android no PI-II; o iOS exige macOS e conta paga da Apple, e fica para depois sem reescrever código. |

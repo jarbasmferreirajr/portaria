@@ -178,7 +178,12 @@ push no GitHub.
    proxy, sairiam com `http://`; e um `Host` forjado faria a vítima receber um
    link verdadeiro apontando para outro domínio. Em produção, os cinco
    controladores passam a usar uma propriedade fixa, `portaria.url-base`.
-8. **Integração contínua (#16):** GitHub Actions rodando a suíte a cada push. A
+8. **Integração contínua (#16):** GitHub Actions rodando a suíte a cada push,
+   duas vezes: no H2, como hoje, e contra um PostgreSQL de verdade, num
+   container de serviço `postgres:19`. Hoje a compatibilidade com o PostgreSQL
+   só é provada subindo o sistema na mão. Um cuidado: o perfil de teste fixa o
+   driver do H2 (`spring.datasource.driver-class-name`), e trocar só a URL não
+   basta; a linha sai, e o Spring Boot passa a detectar o driver pela URL. A
    implantação automática fica fora desta sprint.
 9. **Documentação:** diagrama da infraestrutura no `arquitetura.md` e o passo a
    passo para subir e derrubar no README.
@@ -194,7 +199,8 @@ push no GitHub.
   entra pelo cadastro público.
 - Os links dos e-mails saem com `https://` e o domínio oficial, mesmo com um
   cabeçalho `Host` forjado na requisição.
-- A suíte roda no GitHub Actions e aparece verde no repositório.
+- A suíte roda no GitHub Actions, no H2 e no PostgreSQL, e aparece verde no
+  repositório.
 
 ### Fora da Sprint 1
 
@@ -214,9 +220,10 @@ mesmo sistema do PI-I, só que no ar.
 - **A apresentação final depende disso.** O sistema precisa estar no ar para o
   tutorial de 6 minutos, e de preferência num endereço que o professor consiga
   abrir no próprio celular.
-- **Pode resolver o aviso do Flyway (#6).** No servidor próprio, a versão do
+- **Ajuda a resolver o aviso do Flyway (#6).** No servidor próprio, a versão do
   PostgreSQL é escolha do projeto: dá para usar uma que o Flyway já suporta
-  oficialmente, sem depender do lançamento.
+  oficialmente, sem depender do lançamento. E a CI com `postgres:19` mostra o
+  aviso no log de cada execução: no dia em que ele sumir, a #6 pode ser fechada.
 
 ### Riscos
 
